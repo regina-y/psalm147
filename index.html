@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>希伯來文聖經 BHS 研讀系統 — 詩篇 147 篇</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+Hebrew:wght@400;600;700&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                        serifTC: ['"Noto Serif TC"', 'serif'],
+                        hebrew: ['"SBL Hebrew"', '"Ezra SIL"', '"Noto Serif Hebrew"', 'serif'],
+                    },
+                    colors: {
+                        wordParticiple: '#1d4ed8', // 藍色：分詞 Participle
+                        wordVerb: '#78350f',       // 棕色：其他動詞 Verb
+                        wordOther: '#111827',      // 黑色：其餘詞類
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .hebrew-text {
+            font-family: "SBL Hebrew", "Ezra SIL", "Noto Serif Hebrew", "Times New Roman", serif;
+            direction: rtl;
+            unicode-bidi: isolate;
+            line-height: 2.35;
+        }
+        .word-token {
+            display: inline-block;
+            padding: 0 3px;
+            margin: 0 1px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.14s ease, transform 0.12s ease;
+        }
+        .word-token:hover {
+            background-color: #fef3c7;
+            transform: translateY(-1px);
+        }
+        .word-token.selected-word {
+            background-color: #fde68a;
+            box-shadow: 0 0 0 2px #d97706;
+        }
+        .verse-reading {
+            background-color: #fffbeb !important;
+            border-color: #f59e0b !important;
+            box-shadow: 0 4px 16px -2px rgba(245, 158, 11, 0.22);
+        }
+        @keyframes pulseHighlight {
+            0% { background-color: #fde68a; }
+            100% { background-color: #ffffff; }
+        }
+        .note-highlight {
+            animation: pulseHighlight 2.2s ease-out;
+        }
+        #wordHoverTooltip {
+            pointer-events: none;
+            transition: opacity 0.12s ease;
+        }
+    </style>
+</head>
+<body class="bg-stone-100 text-stone-900 min-h-screen flex flex-col">
+
+    <!-- 頂部控制列與詞性圖例 -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 text-xs font-bold bg-amber-800 text-amber-50 rounded">BHS 馬所拉文本</span>
+                        <span class="text-xs text-stone-500">תְּהִלִּים קמ״ז · Psalm 147 (vv. 1–20)</span>
+                    </div>
+                    <h1 class="text-lg sm:text-xl font-serifTC font-bold text-stone-900 mt-0.5">
+                        希伯來文聖經研讀：詩篇 147 篇（詞形分析、文本批判與經文誦讀）
+                    </h1>
+                </div>
+
+                <!-- 經文誦讀與語速控制面板 -->
+                <div class="flex flex-wrap items-center gap-2 bg-stone-50 p-2 rounded-xl border border-stone-200">
+                    <div class="flex items-center gap-1 text-xs">
+                        <label for="startVerseSelect" class="font-medium text-stone-600">節數：</label>
+                        <select id="startVerseSelect" class="bg-white border border-stone-300 rounded-lg px-2 py-1 text-xs font-medium"></select>
+                        <span class="text-stone-400">至</span>
+                        <select id="endVerseSelect" class="bg-white border border-stone-300 rounded-lg px-2 py-1 text-xs font-medium"></select>
+                        <button onclick="playSelectedRange()" class="px-2.5 py-1 bg-amber-700 hover:bg-amber-800 text-white text-xs font-medium rounded-lg shadow-sm transition">
+                            ▶ 讀指定節
+                        </button>
+                        <button onclick="playWholeChapter()" class="px-2.5 py-1 bg-stone-800 hover:bg-stone-900 text-white text-xs font-medium rounded-lg shadow-sm transition">
+                            ▶ 全章讀 (1-20)
+                        </button>
+                    </div>
+
+                    <div class="h-4 w-px bg-stone-300 hidden sm:block"></div>
+
+                    <!-- 語速切換：1.0 / 0.5 / 0.2 -->
+                    <div class="flex items-center gap-1 text-xs">
+                        <span class="text-stone-600 font-medium">語速：</span>
+                        <button id="speed-1.0" onclick="setSpeechRate(1.0)" class="speed-btn px-2 py-1 rounded-md font-bold bg-amber-700 text-white">1.0x</button>
+                        <button id="speed-0.5" onclick="setSpeechRate(0.5)" class="speed-btn px-2 py-1 rounded-md font-medium bg-white border border-stone-300 text-stone-700 hover:bg-stone-100">0.5x</button>
+                        <button id="speed-0.2" onclick="setSpeechRate(0.2)" class="speed-btn px-2 py-1 rounded-md font-medium bg-white border border-stone-300 text-stone-700 hover:bg-stone-100">0.2x</button>
+                    </div>
+
+                    <div class="flex items-center gap-1">
+                        <button id="pauseResumeBtn" onclick="togglePauseSpeech()" disabled class="px-2 py-1 bg-white border border-stone-300 disabled:opacity-40 text-stone-700 text-xs rounded-lg">⏸ 暫停</button>
+                        <button id="stopBtn" onclick="stopSpeech()" disabled class="px-2 py-1 bg-white border border-stone-300 disabled:opacity-40 text-red-700 text-xs rounded-lg">⏹ 停止</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 詞性顏色圖例與顯示開關 -->
+            <div class="mt-2.5 pt-2 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-4">
+                    <span class="font-bold text-stone-600">詞性標色：</span>
+                    <span class="inline-flex items-center gap-1.5 font-bold text-wordParticiple">
+                        <span class="w-3 h-3 rounded-full bg-wordParticiple inline-block"></span>
+                        分詞 (Participle) — 藍色
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 font-bold text-wordVerb">
+                        <span class="w-3 h-3 rounded-full bg-wordVerb inline-block"></span>
+                        其他動詞 (Verb) — 棕色
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 font-medium text-wordOther">
+                        <span class="w-3 h-3 rounded-full bg-wordOther inline-block"></span>
+                        其餘詞類 (名詞/虛詞/形容詞等) — 黑色
+                    </span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer text-stone-600 select-none">
+                        <input type="checkbox" id="toggleTransCheckbox" checked onchange="toggleTranslations()" class="rounded text-amber-700">
+                        <span>顯示中文和合本對照</span>
+                    </label>
+                    <span id="ttsStatusText" class="text-amber-800 font-medium hidden sm:inline">滑鼠移至單字可即時查看字義</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 滑鼠懸停浮動字義卡片 (Mouse-Over Tooltip) -->
+    <div id="wordHoverTooltip" role="tooltip" class="fixed z-50 hidden opacity-0 max-w-xs sm:max-w-sm bg-stone-900/95 backdrop-blur text-stone-50 rounded-xl shadow-2xl border border-stone-700 p-3 text-xs">
+        <div class="flex items-center justify-between gap-3 border-b border-stone-700 pb-1.5 mb-1.5">
+            <span id="tooltipHebrewWord" class="hebrew-text text-xl font-bold text-amber-200 leading-none"></span>
+            <span id="tooltipPosBadge" class="px-2 py-0.5 text-[11px] font-bold rounded"></span>
+        </div>
+        <div class="space-y-1">
+            <div class="flex items-baseline gap-1.5">
+                <span class="text-stone-400 shrink-0">詞根：</span>
+                <span id="tooltipRoot" class="font-hebrew text-sm font-bold text-amber-300"></span>
+                <span class="text-stone-600">|</span>
+                <span id="tooltipForm" class="text-stone-300 text-[11px] truncate"></span>
+            </div>
+            <div class="flex items-baseline gap-1.5">
+                <span class="text-stone-400 shrink-0">字義：</span>
+                <span id="tooltipGloss" class="font-serifTC text-sm font-semibold text-white"></span>
+            </div>
+            <div id="tooltipKQNote" class="hidden mt-1 pt-1 border-t border-stone-700 text-[11px] text-amber-300 font-medium"></div>
+        </div>
+    </div>
+
+    <!-- 非阻塞式系統訊息橫幅 -->
+    <div id="toastBanner" class="hidden max-w-7xl mx-auto px-4 sm:px-6 mt-3">
+        <div class="bg-amber-50 border border-amber-300 text-amber-900 px-4 py-2 rounded-xl text-xs flex items-center justify-between shadow-sm">
+            <span id="toastMessage"></span>
+            <button onclick="document.getElementById('toastBanner').classList.add('hidden')" class="text-amber-700 font-bold ml-4">✕</button>
+        </div>
+    </div>
+
+    <!-- 主內容區 -->
+    <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- 左欄：BHS 詩篇 147 篇第 1–20 節經文 -->
+        <section class="lg:col-span-8 space-y-3" id="versesContainer"></section>
+
+        <!-- 右欄：單字詞形鎖定解析器 + BHS 文本批判與 Ketiv/Qere 學術備註 -->
+        <aside class="lg:col-span-4 space-y-5 lg:sticky lg:top-28">
+
+            <!-- 單字詞形鎖定解析器 -->
+            <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4">
+                <div class="flex items-center justify-between border-b border-stone-100 pb-2 mb-3">
+                    <h2 class="text-sm font-bold text-stone-800">🔍 單字詞形解析器（點擊經文單字鎖定）</h2>
+                    <span id="inspectorVerseBadge" class="text-xs px-2 py-0.5 rounded bg-stone-100 text-stone-600">未選取</span>
+                </div>
+                <div id="wordInspectorBody" class="text-xs text-stone-600 space-y-2">
+                    <p class="text-stone-400 italic py-3 text-center">將滑鼠移至任意希伯來文單字可即時預覽字義；點擊單字可在此處鎖定完整詞形與校勘連結。</p>
+                </div>
+            </div>
+
+            <!-- BHS 文本批判與 Ketiv / Qere 學術備註欄 -->
+            <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 max-h-[65vh] overflow-y-auto">
+                <div class="flex items-center justify-between border-b border-stone-100 pb-2 mb-3">
+                    <h2 class="text-sm font-bold text-stone-800">📜 BHS 文本批判與 Ketiv / Qere 備註</h2>
+                    <span class="text-[11px] px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">Apparatus & K/Q</span>
+                </div>
+                <div id="criticalNotesContainer" class="space-y-3 text-xs leading-relaxed"></div>
+            </div>
+
+        </aside>
+    </main>
+
+    <footer class="bg-white border-t border-stone-200 py-3 px-4 text-center text-xs text-stone-500 mt-8">
+        Biblia Hebraica Stuttgartensia (BHS) 詩篇 147 篇互動研讀系統 · 詞性標註依傳統馬所拉文法分析
+    </footer>
+
+<script>
+// ============================================================================
+// 1. BHS 文本批判與 Ketiv / Qere 學術備註資料庫
+// ============================================================================
+const criticalNotesData = [
+    {
+        id: "note-v1",
+        verse: 1,
+        tag: "BHS 文本批判",
+        lemma: "הַלְלוּ־יָהּ ... זַמְּרָה",
+        title: "第 1 節：標題歸屬與動詞形式異文",
+        content: "1) 「הַלְלוּ־יָהּ」（你們要讚美耶和華）：七十士譯本（LXX, Ἀλληλουια）及部分希伯來抄本將此詞置於詩篇 146 篇結尾或作為獨立標題；LXX 並將詩篇 147 篇分為兩首（147:1–11 為詩 146 篇，147:12–20 為詩 147 篇）。2) 「זַמְּרָה」（歌頌）：馬所拉文本（MT）為 Piel 祈使式（或帶強調尾音 ה ָ 的祈使式），BHS 校勘記指出 LXX 譯作 ψαλμός（名詞「詩歌」），或反映母音讀作 זִמְרָה（名詞「頌歌」）。"
+    },
+    {
+        id: "note-v8",
+        verse: 8,
+        tag: "BHS 擴充異文",
+        lemma: "מַצְמִיחַ הָרִים חָצִיר",
+        title: "第 8 節：LXX 依據詩 104:14 增補句讀",
+        content: "馬所拉文本（MT）在「חָצִיר」（青草）後即結束本節。BHS 校勘記指出七十士譯本（LXX）與武加大譯本（Vulgate）在句末增補了「καὶ χλόην τῇ δουλείᾳ τῶν ἀνθρώπων」（並使菜蔬生長，供給人使用），此乃抄寫員依據詩篇 104:14 平行經文所作的同化擴充（harmonizing expansion），MT 較短讀法為原始文本。"
+    },
+    {
+        id: "note-v11",
+        verse: 11,
+        tag: "BHS 句法校勘",
+        lemma: "רֹצֶה יְהוָה אֶת־יְרֵאָיו",
+        title: "第 11 節：分詞結構與神名省略異文",
+        content: "MT 以分詞「רֹצֶה」（喜愛）開首，並接賓語標記「אֶת־יְרֵאָיו」（敬畏祂的人）與「אֶת־הַמְיַחֲלִים」（仰望祂慈愛的人）。BHS 校勘記提及敘利亞譯本（Peshitta）及少數抄本省略第二個賓語標記「אֶת־」，以使前後兩個分詞片語在韻律上更為緊湊。"
+    },
+    {
+        id: "note-v17",
+        verse: 17,
+        tag: "BHS 詞義與古譯本",
+        lemma: "לִפְנֵי קָרָתוֹ מִי יַעֲמֹד",
+        title: "第 17 節：「קָרָתוֹ」（祂的寒冷）之異文讀法",
+        content: "MT 讀作「קָרָתוֹ」（名詞 קָרָה「寒冷」＋第三人稱單數陽性詞尾「祂的」）。BHS 校勘記指出七十士譯本（LXX, κατὰ πρόσωπον ψύχους αὐτοῦ）支持 MT，但敘利亞譯本（Peshitta）與部分塔古姆（Targum）意譯為「在祂的冰雹／嚴寒面前」，個別學者曾提議修訂為「קַרְחוֹ」（祂的冰，呼應上半節 קַרְחוֹ），惟無希伯來抄本支持，應保留 MT。"
+    },
+    {
+        id: "note-v19-kq",
+        verse: 19,
+        tag: "Ketiv / Qere 經典範例",
+        lemma: "דְּבָרָו (K) / דְּבָרָיו (Q)",
+        title: "第 19 節：Ketiv「דְּבָרָו」vs. Qere「דְּבָרָיו」",
+        content: "【Ketiv 經文所寫】：子音寫作 דברָו（無母音字母 Yod י），表面看似單數名詞帶第三人稱陽性單數詞尾「דְּבָרוֹ」（祂的話語，與七十士譯本 LXX 單數 τὸν λόγον αὐτοῦ 一致）。【Qere 傳統所讀】：馬所拉學者（Masoretes）在旁註標示讀作「דְּבָרָיו」（複數名詞「祂的言語／話語」），以與下半節的複數「חֻקָּיו וּמִשְׁפָּטָיו」（祂的律例和典章）在數的一致性上保持平行。死海古卷 11QPsᵃ 亦支持複數讀法。"
+    },
+    {
+        id: "note-v20",
+        verse: 20,
+        tag: "BHS 詞尾與古譯本",
+        lemma: "וּמִשְׁפָּטִים בַּל־יְדָעוּם",
+        title: "第 20 節：「יְדָעוּם」（他們不知道它們）之主受格",
+        content: "MT 讀作「בַּל־יְדָעוּם」（Qal 完成式第三人稱複數＋第三人稱複數陰性／陽性受格詞尾：「他們不認識這些典章」）。BHS 校勘記指出七十士譯本（LXX）譯作「οὐκ ἐδήλωσεν αὐτοῖς」（祂沒有向他們顯明），反映 LXX 譯者將動詞主詞理解為上帝（Hiphil 語幹或不同斷句），而 MT 則以「列國」（גּוֹי）為邏輯複數主詞，具高度希伯來詩歌張力。"
+    }
+];
+
+// ============================================================================
+// 2. BHS 詩篇 147 篇（第 1–20 節）完整經文與逐字詞性資料
+//    pos: 'participle' (藍色) | 'verb' (棕色) | 'other' (黑色)
+// ============================================================================
+const psalm147Data = [
+    {
+        verse: 1,
+        noteId: "note-v1",
+        zh: "你們要讚美耶和華！因歌頌我們的神為善為美；讚美的話是合宜的。",
+        words: [
+            { text: "הַלְלוּ־יָהּ", pos: "verb", root: "הלל", form: "Piel 祈使式 2陽複 + 神名縮寫 יָהּ", gloss: "你們要讚美耶和華" },
+            { text: "כִּי־טוֹב", pos: "other", root: "טוב", form: "連接詞 כִּי + 形容詞 陽單", gloss: "因為……是美善的" },
+            { text: "זַמְּרָה", pos: "verb", root: "זמר", form: "Piel 祈使式 2陽單（帶強調尾音 ה ָ）", gloss: "要歌頌" },
+            { text: "אֱלֹהֵינוּ", pos: "other", root: "אֱלֹהִים", form: "名詞 陽複 + 1複詞尾", gloss: "我們的神" },
+            { text: "כִּי־נָעִים", pos: "other", root: "נעים", form: "連接詞 כִּי + 形容詞 陽單", gloss: "因為……是愉悅美好的" },
+            { text: "נָאוָה", pos: "other", root: "נאוה", form: "形容詞 陰單（與讚美一致）", gloss: "合宜的、相稱的" },
+            { text: "תְהִלָּה׃", pos: "other", root: "הלל", form: "名詞 陰單", gloss: "讚美" }
+        ]
+    },
+    {
+        verse: 2,
+        zh: "耶和華建造耶路撒冷，聚集以色列中被趕散的人。",
+        words: [
+            { text: "בּוֹנֵה", pos: "participle", root: "בנה", form: "Qal 主動分詞 陽單", gloss: "建造（者）" },
+            { text: "יְרוּשָׁלַ͏ִם", pos: "other", root: "יְרוּשָׁלַ͏ִם", form: "專有名詞 陰單", gloss: "耶路撒冷" },
+            { text: "יְהוָה", pos: "other", root: "יהוה", form: "專有名詞（四字神名）", gloss: "耶和華" },
+            { text: "נִדְחֵי", pos: "participle", root: "נדח", form: "Niphal 分詞 陽複 附屬形", gloss: "被趕散的人" },
+            { text: "יִשְׂרָאֵל", pos: "other", root: "יִשְׂרָאֵל", form: "專有名詞 陽單", gloss: "以色列" },
+            { text: "יְכַנֵּס׃", pos: "verb", root: "כנס", form: "Piel 未完成式 3陽單", gloss: "他聚集" }
+        ]
+    },
+    {
+        verse: 3,
+        zh: "他醫好傷心的人，裹好他們的傷處。",
+        words: [
+            { text: "הָרֹפֵא", pos: "participle", root: "רפא", form: "冠詞 הָ + Qal 主動分詞 陽單", gloss: "那醫治（者）" },
+            { text: "לִשְׁבוּרֵי", pos: "participle", root: "שׁבר", form: "介系詞 לְ + Qal 被動分詞 陽複 附屬形", gloss: "給……破碎的人" },
+            { text: "לֵב", pos: "other", root: "לֵב", form: "名詞 陽單", gloss: "心" },
+            { text: "וּמְחַבֵּשׁ", pos: "participle", root: "חבשׁ", form: "連接詞 וּ + Piel 主動分詞 陽單", gloss: "並包紮、裹好（者）" },
+            { text: "לְעַצְּבוֹתָם׃", pos: "other", root: "עַצֶּבֶת", form: "介系詞 לְ + 名詞 陰複 + 3陽複詞尾", gloss: "他們的傷痛／傷處" }
+        ]
+    },
+    {
+        verse: 4,
+        zh: "他數點星宿的數目，一一稱他的名。",
+        words: [
+            { text: "מוֹנֶה", pos: "participle", root: "מנה", form: "Qal 主動分詞 陽單", gloss: "數點（者）" },
+            { text: "מִסְפָּר", pos: "other", root: "ספר", form: "名詞 陽單", gloss: "數目" },
+            { text: "לַכּוֹכָבִים", pos: "other", root: "כּוֹכָב", form: "介系詞＋冠詞 לַ + 名詞 陽複", gloss: "給眾星宿" },
+            { text: "לְכֻלָּם", pos: "other", root: "כֹּל", form: "介系詞 לְ + 名詞 陽單 + 3陽複詞尾", gloss: "給它們全部" },
+            { text: "שֵׁמוֹת", pos: "other", root: "שֵׁם", form: "名詞 陽複（不規則複數形）", gloss: "名字" },
+            { text: "יִקְרָא׃", pos: "verb", root: "קרא", form: "Qal 未完成式 3陽單", gloss: "他稱呼、呼叫" }
+        ]
+    },
+    {
+        verse: 5,
+        zh: "我們的主為大，最有能力；他的智慧無法測度。",
+        words: [
+            { text: "גָּדוֹל", pos: "other", root: "גדל", form: "形容詞 陽單", gloss: "偉大的" },
+            { text: "אֲדוֹנֵינוּ", pos: "other", root: "אָדוֹן", form: "名詞 陽複尊稱 + 1複詞尾", gloss: "我們的主" },
+            { text: "וְרַב־כֹּחַ", pos: "other", root: "רבב / כֹּחַ", form: "連接詞 וְ + 形容詞 רַב + 名詞 כֹּחַ", gloss: "且大有能力" },
+            { text: "לִתְבוּנָתוֹ", pos: "other", root: "בין", form: "介系詞 לְ + 名詞 陰單 + 3陽單詞尾", gloss: "對於他的智慧／悟性" },
+            { text: "אֵין", pos: "other", root: "אַיִן", form: "否定存在質詞（附屬形）", gloss: "沒有" },
+            { text: "מִסְפָּר׃", pos: "other", root: "ספר", form: "名詞 陽單", gloss: "數算、限度" }
+        ]
+    },
+    {
+        verse: 6,
+        zh: "耶和華扶持謙卑人，將惡人傾覆於地。",
+        words: [
+            { text: "מְעוֹדֵד", pos: "participle", root: "עוד", form: "Polel 主動分詞 陽單", gloss: "扶持、堅固（者）" },
+            { text: "עֲנָוִים", pos: "other", root: "עָנָו", form: "形容詞／名詞 陽複", gloss: "謙卑人、困苦人" },
+            { text: "יְהוָה", pos: "other", root: "יהוה", form: "專有名詞（四字神名）", gloss: "耶和華" },
+            { text: "מַשְׁפִּיל", pos: "participle", root: "שׁפל", form: "Hiphil 主動分詞 陽單", gloss: "使降卑、傾覆（者）" },
+            { text: "רְשָׁעִים", pos: "other", root: "רָשָׁע", form: "形容詞／名詞 陽複", gloss: "惡人" },
+            { text: "עֲדֵי־אָרֶץ׃", pos: "other", root: "עַד / אֶרֶץ", form: "詩歌體介系詞 עֲדֵי + 名詞 陰單", gloss: "直到地上" }
+        ]
+    },
+    {
+        verse: 7,
+        zh: "你們要以感謝向耶和華歌唱，用琴向我們的神歌頌。",
+        words: [
+            { text: "עֱנוּ", pos: "verb", root: "ענה", form: "Qal 祈使式 2陽複", gloss: "你們要應和／歌唱" },
+            { text: "לַיהוָה", pos: "other", root: "יהוה", form: "介系詞 לַ + 神名 יְהוָה", gloss: "向耶和華" },
+            { text: "בְּתוֹדָה", pos: "other", root: "ידה", form: "介系詞 בְּ + 名詞 陰單", gloss: "以感謝" },
+            { text: "זַמְּרוּ", pos: "verb", root: "זמר", form: "Piel 祈使式 2陽複", gloss: "你們要彈琴歌頌" },
+            { text: "לֵאלֹהֵינוּ", pos: "other", root: "אֱלֹהִים", form: "介系詞 לֵ + 名詞 陽複 + 1複詞尾", gloss: "向我們的神" },
+            { text: "בְכִנּוֹר׃", pos: "other", root: "כִּנּוֹר", form: "介系詞 בְ + 名詞 陽單", gloss: "用七弦琴" }
+        ]
+    },
+    {
+        verse: 8,
+        noteId: "note-v8",
+        zh: "他用雲遮天，為地降雨，使草生長在山上。",
+        words: [
+            { text: "הַמְכַסֶּה", pos: "participle", root: "כסה", form: "冠詞 הַ + Piel 主動分詞 陽單", gloss: "那遮蓋（者）" },
+            { text: "שָׁמַיִם", pos: "other", root: "שָׁמַיִם", form: "名詞 陽雙／複", gloss: "諸天" },
+            { text: "בְּעָבִים", pos: "other", root: "עָב", form: "介系詞 בְּ + 名詞 陽複", gloss: "用密雲" },
+            { text: "הַמֵּכִין", pos: "participle", root: "כון", form: "冠詞 הַ + Hiphil 主動分詞 陽單", gloss: "那預備（者）" },
+            { text: "לָאָרֶץ", pos: "other", root: "אֶרֶץ", form: "介系詞＋冠詞 לָ + 名詞 陰單", gloss: "為大地" },
+            { text: "מָטָר", pos: "other", root: "מָטָר", form: "名詞 陽單", gloss: "雨水" },
+            { text: "הַמַּצְמִיחַ", pos: "participle", root: "צמח", form: "冠詞 הַ + Hiphil 主動分詞 陽單", gloss: "那使生長（者）" },
+            { text: "הָרִים", pos: "other", root: "הַר", form: "名詞 陽複", gloss: "眾山" },
+            { text: "חָצִיר׃", pos: "other", root: "חָצִיר", form: "名詞 陽單", gloss: "青草" }
+        ]
+    },
+    {
+        verse: 9,
+        zh: "他賜食給走獸和啼叫的小烏鴉。",
+        words: [
+            { text: "נוֹתֵן", pos: "participle", root: "נתן", form: "Qal 主動分詞 陽單", gloss: "賜予（者）" },
+            { text: "לִבְהֵמָה", pos: "other", root: "בְּהֵמָה", form: "介系詞 לִ + 名詞 陰單", gloss: "給走獸" },
+            { text: "לַחְמָהּ", pos: "other", root: "לֶחֶם", form: "名詞 陽單 + 3陰單詞尾", gloss: "牠的食物" },
+            { text: "לִבְנֵי", pos: "other", root: "בֵּן", form: "介系詞 לִ + 名詞 陽複 附屬形", gloss: "給……的幼雛" },
+            { text: "עֹרֵב", pos: "other", root: "עֹרֵב", form: "名詞 陽單", gloss: "烏鴉" },
+            { text: "אֲשֶׁר", pos: "other", root: "אֲשֶׁר", form: "關係代名詞", gloss: "那……的" },
+            { text: "יִקְרָאוּ׃", pos: "verb", root: "קרא", form: "Qal 未完成式 3陽複（含停頓尾音 וּ）", gloss: "牠們啼叫、呼求" }
+        ]
+    },
+    {
+        verse: 10,
+        zh: "他不喜悅馬的力大，不喜愛人的腿快。",
+        words: [
+            { text: "לֹא", pos: "other", root: "לֹא", form: "否定副詞", gloss: "不" },
+            { text: "בִגְבוּרַת", pos: "other", root: "גְּבוּרָה", form: "介系詞 בִ + 名詞 陰單 附屬形", gloss: "在……的力氣中" },
+            { text: "הַסּוּס", pos: "other", root: "סוּס", form: "冠詞 הַ + 名詞 陽單", gloss: "那馬匹" },
+            { text: "יֶחְפָּץ", pos: "verb", root: "חפץ", form: "Qal 未完成式 3陽單", gloss: "他喜悅" },
+            { text: "לֹא־בְשׁוֹקֵי", pos: "other", root: "שׁוֹק", form: "否定詞 לֹא + 介系詞 בְ + 名詞 陰雙 附屬形", gloss: "不在……的雙腿上" },
+            { text: "הָאִישׁ", pos: "other", root: "אִישׁ", form: "冠詞 הָ + 名詞 陽單", gloss: "那勇士／人" },
+            { text: "יִרְצֶה׃", pos: "verb", root: "רצה", form: "Qal 未完成式 3陽單", gloss: "他喜愛" }
+        ]
+    },
+    {
+        verse: 11,
+        noteId: "note-v11",
+        zh: "耶和華喜愛敬畏他和盼望他慈愛的人。",
+        words: [
+            { text: "רוֹצֶה", pos: "participle", root: "רצה", form: "Qal 主動分詞 陽單", gloss: "喜愛（者）" },
+            { text: "יְהוָה", pos: "other", root: "יהוה", form: "專有名詞（四字神名）", gloss: "耶和華" },
+            { text: "אֶת־יְרֵאָיו", pos: "other", root: "יָרֵא", form: "賓語標記 אֶת + 動詞形容詞 陽複 + 3陽單詞尾", gloss: "敬畏他的人" },
+            { text: "אֶת־הַמְיַחֲלִים", pos: "participle", root: "יחל", form: "賓語標記 אֶת + 冠詞 הַ + Piel 主動分詞 陽複", gloss: "那些盼望（的人）" },
+            { text: "לְחַסְדּוֹ׃", pos: "other", root: "חֶסֶד", form: "介系詞 לְ + 名詞 陽單 + 3陽單詞尾", gloss: "仰望他的慈愛" }
+        ]
+    },
+    {
+        verse: 12,
+        zh: "耶路撒冷啊，你要頌讚耶和華！錫安哪，你要讚美你的神！",
+        words: [
+            { text: "שַׁבְּחִי", pos: "verb", root: "שׁבח", form: "Piel 祈使式 2陰單", gloss: "妳要頌讚" },
+            { text: "יְרוּשָׁלַ͏ִם", pos: "other", root: "יְרוּשָׁלַ͏ִם", form: "專有名詞 陰單（呼格）", gloss: "耶路撒冷啊" },
+            { text: "אֶת־יְהוָה", pos: "other", root: "יהוה", form: "賓語標記 אֶת + 神名 יְהוָה", gloss: "耶和華" },
+            { text: "הַלְלִי", pos: "verb", root: "הלל", form: "Piel 祈使式 2陰單", gloss: "妳要讚美" },
+            { text: "אֱלֹהַיִךְ", pos: "other", root: "אֱלֹהִים", form: "名詞 陽複 + 2陰單詞尾", gloss: "妳的神" },
+            { text: "צִיּוֹן׃", pos: "other", root: "צִיּוֹן", form: "專有名詞 陰單（呼格）", gloss: "錫安哪" }
+        ]
+    },
+    {
+        verse: 13,
+        zh: "因為他堅固了你的門閂，賜福給你中間的兒女。",
+        words: [
+            { text: "כִּי־חִזַּק", pos: "verb", root: "חזק", form: "連接詞 כִּי + Piel 完成式 3陽單", gloss: "因為他堅固了" },
+            { text: "בְּרִיחֵי", pos: "other", root: "בְּרִיחַ", form: "名詞 陽複 附屬形", gloss: "……的門閂" },
+            { text: "שְׁעָרָיִךְ", pos: "other", root: "שַׁעַר", form: "名詞 陽複 + 2陰單詞尾", gloss: "妳的城門" },
+            { text: "בֵּרַךְ", pos: "verb", root: "ברך", form: "Piel 完成式 3陽單", gloss: "他賜福了" },
+            { text: "בָּנַיִךְ", pos: "other", root: "בֵּן", form: "名詞 陽複 + 2陰單詞尾", gloss: "妳的兒女" },
+            { text: "בְּקִרְבֵּךְ׃", pos: "other", root: "קֶרֶב", form: "介系詞 בְּ + 名詞 陽單 + 2陰單詞尾", gloss: "在妳中間" }
+        ]
+    },
+    {
+        verse: 14,
+        zh: "他使你境內平安，用上好的麥子使你滿足。",
+        words: [
+            { text: "הַשָּׂם־גְּבוּלֵךְ", pos: "participle", root: "שׂים / גְּבוּל", form: "冠詞 הַ + Qal 主動分詞 陽單 + 名詞 גְּבוּלֵךְ", gloss: "那使妳境界成為……（者）" },
+            { text: "שָׁלוֹם", pos: "other", root: "שָׁלוֹם", form: "名詞 陽單", gloss: "平安" },
+            { text: "חֵלֶב", pos: "other", root: "חֵלֶב", form: "名詞 陽單 附屬形", gloss: "脂油、最上好的" },
+            { text: "חִטִּים", pos: "other", root: "חִטָּה", form: "名詞 陰複", gloss: "麥子" },
+            { text: "יַשְׂבִּיעֵךְ׃", pos: "verb", root: "שׂבע", form: "Hiphil 未完成式 3陽單 + 2陰單受格詞尾", gloss: "他使妳飽足" }
+        ]
+    },
+    {
+        verse: 15,
+        zh: "他發命在地；他的話頒行最快。",
+        words: [
+            { text: "הַשֹּׁלֵחַ", pos: "participle", root: "שׁלח", form: "冠詞 הַ + Qal 主動分詞 陽單", gloss: "那發出（者）" },
+            { text: "אִמְרָתוֹ", pos: "other", root: "אִמְרָה", form: "名詞 陰單 + 3陽單詞尾", gloss: "他的命令／話語" },
+            { text: "אָרֶץ", pos: "other", root: "אֶרֶץ", form: "名詞 陰單（方向受格）", gloss: "向大地" },
+            { text: "עַד־מְהֵרָה", pos: "other", root: "מהר", form: "介系詞 עַד + 副詞／名詞 陰單", gloss: "極其迅速地" },
+            { text: "יָרוּץ", pos: "verb", root: "רוץ", form: "Qal 未完成式 3陽單", gloss: "奔跑、頒行" },
+            { text: "דְּבָרוֹ׃", pos: "other", root: "דָּבָר", form: "名詞 陽單 + 3陽單詞尾", gloss: "他的話" }
+        ]
+    },
+    {
+        verse: 16,
+        zh: "他降雪如羊毛，撒霜如爐灰。",
+        words: [
+            { text: "הַנֹּתֵן", pos: "participle", root: "נתן", form: "冠詞 הַ + Qal 主動分詞 陽單", gloss: "那降下／賜下（者）" },
+            { text: "שֶׁלֶג", pos: "other", root: "שֶׁלֶג", form: "名詞 陽單", gloss: "雪" },
+            { text: "כַּצָּמֶר", pos: "other", root: "צֶמֶר", form: "介系詞＋冠詞 כַּ + 名詞 陽單", gloss: "如同羊毛" },
+            { text: "כְּפוֹר", pos: "other", root: "כְּפוֹר", form: "名詞 陽單", gloss: "霜" },
+            { text: "כָּאֵפֶר", pos: "other", root: "אֵפֶר", form: "介系詞＋冠詞 כָּ + 名詞 陽單", gloss: "如同爐灰" },
+            { text: "יְפַזֵּר׃", pos: "verb", root: "פזר", form: "Piel 未完成式 3陽單", gloss: "他撒散" }
+        ]
+    },
+    {
+        verse: 17,
+        noteId: "note-v17",
+        zh: "他擲下冰雹如碎渣；他發出寒冷，誰能當得起呢？",
+        words: [
+            { text: "מַשְׁלִיךְ", pos: "participle", root: "שׁלך", form: "Hiphil 主動分詞 陽單", gloss: "擲下、拋出（者）" },
+            { text: "קַרְחוֹ", pos: "other", root: "קֶרַח", form: "名詞 陽單 + 3陽單詞尾", gloss: "他的冰雹" },
+            { text: "כְפִתִּים", pos: "other", root: "פַּת", form: "介系詞 כְ + 名詞 陰複", gloss: "如同碎塊／麵包屑" },
+            { text: "לִפְנֵי", pos: "other", root: "פָּנִים", form: "介系詞 לִ + 名詞 陽複 附屬形", gloss: "在……面前" },
+            { text: "קָרָתוֹ", pos: "other", root: "קָרָה", form: "名詞 陰單 + 3陽單詞尾", gloss: "他的寒冷" },
+            { text: "מִי", pos: "other", root: "מִי", form: "疑問代名詞", gloss: "誰" },
+            { text: "יַעֲמֹד׃", pos: "verb", root: "עמד", form: "Qal 未完成式 3陽單", gloss: "能站立得住" }
+        ]
+    },
+    {
+        verse: 18,
+        zh: "他一出令，這些就都消化；他使風颳起，水便流動。",
+        words: [
+            { text: "יִשְׁלַח", pos: "verb", root: "שׁלח", form: "Qal 未完成式 3陽單", gloss: "他發出" },
+            { text: "דְּבָרוֹ", pos: "other", root: "דָּבָר", form: "名詞 陽單 + 3陽單詞尾", gloss: "他的話" },
+            { text: "וְיַמְסֵם", pos: "verb", root: "מסס", form: "連接詞 וְ + Hiphil 未完成式 3陽單 + 3陽複詞尾", gloss: "並使它們融化" },
+            { text: "יַשֵּׁב", pos: "verb", root: "נשׁב", form: "Hiphil 未完成式（願望式）3陽單", gloss: "他使吹起" },
+            { text: "רוּחוֹ", pos: "other", root: "רוּחַ", form: "名詞 陰單 + 3陽單詞尾", gloss: "他的風" },
+            { text: "יִזְּלוּ־מָיִם׃", pos: "verb", root: "נזל / מַיִם", form: "Qal 未完成式 3陽複 יִזְּלוּ + 名詞 מָיִם", gloss: "水便流動" }
+        ]
+    },
+    {
+        verse: 19,
+        noteId: "note-v19-kq",
+        zh: "他將他的道指示雅各，將他的律例典章指示以色列。",
+        words: [
+            { text: "מַגִּיד", pos: "participle", root: "נגד", form: "Hiphil 主動分詞 陽單", gloss: "宣示、指示（者）" },
+            {
+                text: "דְּבָרָו",
+                pos: "other",
+                root: "דָּבָר",
+                form: "名詞 陽複＋3陽單詞尾（Ketiv 缺筆拼寫；Qere 讀作 דְּבָרָיו）",
+                gloss: "他的話語（Ketiv 單數形／Qere 複數形）",
+                isKQ: true
+            },
+            { text: "לְיַעֲקֹב", pos: "other", root: "יַעֲקֹב", form: "介系詞 לְ + 專有名詞", gloss: "給雅各" },
+            { text: "חֻקָּיו", pos: "other", root: "חֹק", form: "名詞 陽複 + 3陽單詞尾", gloss: "他的律例" },
+            { text: "וּמִשְׁפָּטָיו", pos: "other", root: "מִשְׁפָּט", form: "連接詞 וּ + 名詞 陽複 + 3陽單詞尾", gloss: "和他的典章" },
+            { text: "לְיִשְׂרָאֵל׃", pos: "other", root: "יִשְׂרָאֵל", form: "介系詞 לְ + 專有名詞", gloss: "給以色列" }
+        ]
+    },
+    {
+        verse: 20,
+        noteId: "note-v20",
+        zh: "別國他都沒有這樣待過；至於他的典章，他們向來沒有知道。你們要讚美耶和華！",
+        words: [
+            { text: "לֹא", pos: "other", root: "לֹא", form: "否定副詞", gloss: "不、沒有" },
+            { text: "עָשָׂה", pos: "verb", root: "עשׂה", form: "Qal 完成式 3陽單", gloss: "他行作、對待" },
+            { text: "כֵן", pos: "other", root: "כֵּן", form: "副詞", gloss: "如此、這樣" },
+            { text: "לְכָל־גּוֹי", pos: "other", root: "כֹּל / גּוֹי", form: "介系詞 לְ + 名詞 כָּל + 名詞 陽單", gloss: "對任何別的邦國" },
+            { text: "וּמִשְׁפָּטִים", pos: "other", root: "מִשְׁפָּט", form: "連接詞 וּ + 名詞 陽複", gloss: "至於典章" },
+            { text: "בַּל־יְדָעוּם", pos: "verb", root: "ידע", form: "否定詞 בַּל + Qal 完成式 3陽複 + 3陽複詞尾", gloss: "他們向來不知道它們" },
+            { text: "הַלְלוּ־יָהּ׃", pos: "verb", root: "הלל", form: "Piel 祈使式 2陽複 + 神名縮寫 יָהּ", gloss: "你們要讚美耶和華" }
+        ]
+    }
+];
+
+// ============================================================================
+// 3. 畫面渲染與互動邏輯
+// ============================================================================
+const versesContainer = document.getElementById('versesContainer');
+const criticalNotesContainer = document.getElementById('criticalNotesContainer');
+const startVerseSelect = document.getElementById('startVerseSelect');
+const endVerseSelect = document.getElementById('endVerseSelect');
+const wordInspectorBody = document.getElementById('wordInspectorBody');
+const inspectorVerseBadge = document.getElementById('inspectorVerseBadge');
+const wordHoverTooltip = document.getElementById('wordHoverTooltip');
+const tooltipHebrewWord = document.getElementById('tooltipHebrewWord');
+const tooltipPosBadge = document.getElementById('tooltipPosBadge');
+const tooltipRoot = document.getElementById('tooltipRoot');
+const tooltipForm = document.getElementById('tooltipForm');
+const tooltipGloss = document.getElementById('tooltipGloss');
+const tooltipKQNote = document.getElementById('tooltipKQNote');
+const pauseResumeBtn = document.getElementById('pauseResumeBtn');
+const stopBtn = document.getElementById('stopBtn');
+const ttsStatusText = document.getElementById('ttsStatusText');
+const toastBanner = document.getElementById('toastBanner');
+const toastMessage = document.getElementById('toastMessage');
+
+function showToast(msg) {
+    toastMessage.textContent = msg;
+    toastBanner.classList.remove('hidden');
+}
+
+function renderAll() {
+    // 填充節數下拉選單 (1-20)
+    psalm147Data.forEach(item => {
+        const opt1 = new Option(`第 ${item.verse} 節`, item.verse);
+        const opt2 = new Option(`第 ${item.verse} 節`, item.verse);
+        startVerseSelect.add(opt1);
+        endVerseSelect.add(opt2);
+    });
+    startVerseSelect.value = "1";
+    endVerseSelect.value = "20";
+
+    // 渲染經文卡片
+    versesContainer.innerHTML = psalm147Data.map(item => {
+        const wordsHtml = item.words.map((w, idx) => {
+            let colorClass = 'text-wordOther';
+            if (w.pos === 'participle') colorClass = 'text-wordParticiple font-semibold';
+            else if (w.pos === 'verb') colorClass = 'text-wordVerb font-semibold';
+
+            const kqBadge = w.isKQ
+                ? `<sup class="text-[11px] font-sans font-bold text-amber-700 bg-amber-100 px-1 rounded mr-0.5">K/Q</sup>`
+                : '';
+
+            return `<span 
+                class="word-token ${colorClass} ${w.isKQ ? 'underline decoration-amber-600 decoration-wavy underline-offset-8' : ''}"
+                onmouseenter="showWordTooltip(event, ${item.verse}, ${idx})"
+                onmousemove="positionWordTooltip(event)"
+                onmouseleave="hideWordTooltip()"
+                onclick="inspectWord(${item.verse}, ${idx}, this)"
+            >${w.text}${kqBadge}</span>`;
+        }).join(' ');
+
+        const noteBtn = item.noteId
+            ? `<button onclick="scrollToNote('${item.noteId}')" class="px-2 py-0.5 text-[11px] font-bold rounded-md bg-amber-100 hover:bg-amber-200 text-amber-900 transition">
+                📜 ${item.verse === 19 ? 'Ketiv/Qere 備註' : 'BHS 校勘註'}
+               </button>`
+            : '';
+
+        return `
+        <article id="verse-card-${item.verse}" class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 transition-all">
+            <div class="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-stone-100">
+                <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-full bg-stone-800 text-amber-200 text-xs font-bold flex items-center justify-center">${item.verse}</span>
+                    <span class="text-xs font-medium text-stone-400">Ps 147:${item.verse}</span>
+                    ${noteBtn}
+                </div>
+                <button onclick="playSingleVerse(${item.verse})" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-stone-100 hover:bg-amber-100 text-stone-700 hover:text-amber-900 transition">
+                    🔊 朗讀本節
+                </button>
+            </div>
+            <div class="hebrew-text text-2xl sm:text-3xl text-right py-1 select-text">
+                ${wordsHtml}
+            </div>
+            <p class="zh-translation mt-2 pt-2 border-t border-stone-100 text-xs sm:text-sm font-serifTC text-stone-600">
+                ${item.zh}
+            </p>
+        </article>`;
+    }).join('');
+
+    // 渲染 BHS 文本批判與 Ketiv/Qere 備註
+    criticalNotesContainer.innerHTML = criticalNotesData.map(note => `
+        <div id="${note.id}" class="p-3 rounded-xl border border-stone-200 bg-stone-50/70 transition">
+            <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="px-2 py-0.5 text-[11px] font-bold rounded ${note.verse === 19 ? 'bg-amber-700 text-white' : 'bg-stone-700 text-stone-100'}">${note.tag}</span>
+                <span class="text-[11px] font-bold text-stone-500">第 ${note.verse} 節</span>
+            </div>
+            <div class="hebrew-text text-base font-bold text-stone-900 text-right my-1">${note.lemma}</div>
+            <h3 class="font-bold text-stone-800 mb-1">${note.title}</h3>
+            <p class="text-stone-600 leading-relaxed">${note.content}</p>
+        </div>
+    `).join('');
+}
+
+// 切換中文譯文顯示
+window.toggleTranslations = function() {
+    const show = document.getElementById('toggleTransCheckbox').checked;
+    document.querySelectorAll('.zh-translation').forEach(el => {
+        el.classList.toggle('hidden', !show);
+    });
+};
+
+// 跳轉並高亮 BHS 文本批判備註
+window.scrollToNote = function(noteId) {
+    const el = document.getElementById(noteId);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove('note-highlight');
+    void el.offsetWidth;
+    el.classList.add('note-highlight');
+};
+
+// ============================================================================
+// 4. 滑鼠懸停浮動字義提示 (Tooltip) 與點擊單字鎖定解析
+// ============================================================================
+window.showWordTooltip = function(event, verseNum, wordIdx) {
+    const verseObj = psalm147Data.find(v => v.verse === verseNum);
+    if (!verseObj) return;
+    const w = verseObj.words[wordIdx];
+    if (!w) return;
+
+    tooltipHebrewWord.textContent = w.text;
+    tooltipRoot.textContent = w.root;
+    tooltipForm.textContent = w.form.split('（')[0];
+    tooltipGloss.textContent = w.gloss;
+
+    if (w.pos === 'participle') {
+        tooltipPosBadge.textContent = '分詞 Participle';
+        tooltipPosBadge.className = 'px-2 py-0.5 text-[11px] font-bold rounded bg-blue-600 text-white shrink-0';
+    } else if (w.pos === 'verb') {
+        tooltipPosBadge.textContent = '動詞 Verb';
+        tooltipPosBadge.className = 'px-2 py-0.5 text-[11px] font-bold rounded bg-amber-700 text-amber-50 shrink-0';
+    } else {
+        tooltipPosBadge.textContent = '名詞/虛詞/其他';
+        tooltipPosBadge.className = 'px-2 py-0.5 text-[11px] font-bold rounded bg-stone-700 text-stone-200 shrink-0';
+    }
+
+    if (w.isKQ) {
+        tooltipKQNote.textContent = '★ Ketiv: דְּבָרָו (所寫單數形) / Qere: דְּבָרָיו (所讀複數形)';
+        tooltipKQNote.classList.remove('hidden');
+    } else {
+        tooltipKQNote.classList.add('hidden');
+    }
+
+    wordHoverTooltip.classList.remove('hidden');
+    positionWordTooltip(event);
+    requestAnimationFrame(() => wordHoverTooltip.classList.remove('opacity-0'));
+};
+
+window.positionWordTooltip = function(event) {
+    if (wordHoverTooltip.classList.contains('hidden')) return;
+    const pad = 12;
+    const offset = 16;
+    const rect = wordHoverTooltip.getBoundingClientRect();
+    let left = event.clientX - rect.width / 2;
+    let top = event.clientY - rect.height - offset;
+
+    if (left < pad) left = pad;
+    if (left + rect.width > window.innerWidth - pad) left = window.innerWidth - rect.width - pad;
+    if (top < pad + 64) top = event.clientY + offset + 6;
+    if (top + rect.height > window.innerHeight - pad) top = window.innerHeight - rect.height - pad;
+
+    wordHoverTooltip.style.left = `${left}px`;
+    wordHoverTooltip.style.top = `${top}px`;
+};
+
+window.hideWordTooltip = function() {
+    wordHoverTooltip.classList.add('opacity-0', 'hidden');
+};
+
+window.inspectWord = function(verseNum, wordIdx, el) {
+    document.querySelectorAll('.selected-word').forEach(node => node.classList.remove('selected-word'));
+    if (el) el.classList.add('selected-word');
+
+    const verseObj = psalm147Data.find(v => v.verse === verseNum);
+    const w = verseObj.words[wordIdx];
+    inspectorVerseBadge.textContent = `Ps 147:${verseNum}`;
+
+    let posLabel = '其餘詞類（名詞/介系詞/連接詞/形容詞等）';
+    let badgeStyle = 'bg-stone-800 text-white';
+    if (w.pos === 'participle') {
+        posLabel = '分詞 (Participle) — 藍色標註';
+        badgeStyle = 'bg-blue-700 text-white';
+    } else if (w.pos === 'verb') {
+        posLabel = '其他動詞 (Verb) — 棕色標註';
+        badgeStyle = 'bg-amber-800 text-white';
+    }
+
+    const kqSection = w.isKQ ? `
+        <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 space-y-1">
+            <div class="font-bold">★ Ketiv / Qere 異文紀錄：</div>
+            <div>• <b>Ketiv（經文所寫）</b>：<span class="hebrew-text text-base font-bold">דְּבָרָו</span></div>
+            <div>• <b>Qere（傳統所讀）</b>：<span class="hebrew-text text-base font-bold">דְּבָרָיו</span></div>
+            <button onclick="scrollToNote('note-v19-kq')" class="mt-1 underline text-amber-800 font-bold">查看下方詳細校勘解釋 ↓</button>
+        </div>` : '';
+
+    wordInspectorBody.innerHTML = `
+        <div class="flex items-center justify-between bg-stone-50 p-3 rounded-xl border border-stone-200">
+            <span class="px-2 py-1 rounded text-[11px] font-bold ${badgeStyle}">${posLabel}</span>
+            <span class="hebrew-text text-3xl font-bold text-stone-900">${w.text}</span>
+        </div>
+        <div class="space-y-1.5 pt-1">
+            <div><span class="text-stone-400">希伯來詞根 (Shoresh)：</span><span class="hebrew-text text-base font-bold text-amber-900">${w.root}</span></div>
+            <div><span class="text-stone-400">文法詞形解析：</span><span class="font-medium text-stone-800">${w.form}</span></div>
+            <div><span class="text-stone-400">繁體中文詞義：</span><span class="font-serifTC text-sm font-bold text-stone-900">${w.gloss}</span></div>
+        </div>
+        ${kqSection}
+    `;
+};
+
+// ============================================================================
+// 5. 希伯來文經文語音誦讀引擎 (Web Speech API)
+// ============================================================================
+let currentSpeechRate = 1.0;
+let speechQueue = [];
+let currentQueueIndex = 0;
+let isSpeaking = false;
+
+window.setSpeechRate = function(rate) {
+    currentSpeechRate = rate;
+    document.querySelectorAll('.speed-btn').forEach(btn => {
+        btn.className = 'speed-btn px-2 py-1 rounded-md font-medium bg-white border border-stone-300 text-stone-700 hover:bg-stone-100';
+    });
+    const activeBtn = document.getElementById(`speed-${rate.toFixed(1)}`);
+    if (activeBtn) {
+        activeBtn.className = 'speed-btn px-2 py-1 rounded-md font-bold bg-amber-700 text-white';
+    }
+    ttsStatusText.textContent = `語速已設定為 ${rate.toFixed(1)}x`;
+};
+
+// 清理馬所拉重音符號 (U+0591–U+05AF)，保留子音與母音 (Niqqud) 以確保語音引擎正確發音
+function sanitizeHebrewForTTS(verseObj) {
+    const raw = verseObj.words.map(w => w.isKQ ? 'דְּבָרָיו' : w.text).join(' ');
+    return raw
+        .replace(/[\u0591-\u05AF\u05BD\u05C0\u05C3\u05C6]/g, '')
+        .replace(/\u05BE/g, ' ')
+        .trim();
+}
+
+function getHebrewVoice() {
+    const voices = window.speechSynthesis.getVoices();
+    return voices.find(v => v.lang.toLowerCase().includes('he')) || null;
+}
+
+function clearReadingHighlights() {
+    document.querySelectorAll('.verse-reading').forEach(el => el.classList.remove('verse-reading'));
+}
+
+function startQueuePlayback(versesList) {
+    if (!('speechSynthesis' in window)) {
+        showToast('您的瀏覽器不支援 Web Speech 語音朗讀功能，請改用 Chrome 或 Edge 瀏覽器。');
+        return;
+    }
+    window.speechSynthesis.cancel();
+    clearReadingHighlights();
+
+    speechQueue = versesList;
+    currentQueueIndex = 0;
+    isSpeaking = true;
+    pauseResumeBtn.disabled = false;
+    stopBtn.disabled = false;
+    pauseResumeBtn.textContent = '⏸ 暫停';
+
+    const heVoice = getHebrewVoice();
+    if (!heVoice && window.speechSynthesis.getVoices().length > 0) {
+        showToast('系統未偵測到專用希伯來文 (he-IL) 語音包，將嘗試使用預設語音引擎朗讀。');
+    }
+
+    speakNextInQueue();
+}
+
+function speakNextInQueue() {
+    if (!isSpeaking || currentQueueIndex >= speechQueue.length) {
+        stopSpeech();
+        ttsStatusText.textContent = '經文誦讀完畢';
+        return;
+    }
+
+    const verseObj = speechQueue[currentQueueIndex];
+    clearReadingHighlights();
+
+    const card = document.getElementById(`verse-card-${verseObj.verse}`);
+    if (card) {
+        card.classList.add('verse-reading');
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    ttsStatusText.textContent = `正在誦讀第 ${verseObj.verse} 節 (${currentSpeechRate.toFixed(1)}x)...`;
+
+    const utterance = new SpeechSynthesisUtterance(sanitizeHebrewForTTS(verseObj));
+    const heVoice = getHebrewVoice();
+    if (heVoice) utterance.voice = heVoice;
+    utterance.lang = 'he-IL';
+    utterance.rate = currentSpeechRate;
+
+    utterance.onend = () => {
+        if (!isSpeaking) return;
+        currentQueueIndex++;
+        speakNextInQueue();
+    };
+    utterance.onerror = () => {
+        if (!isSpeaking) return;
+        currentQueueIndex++;
+        speakNextInQueue();
+    };
+
+    window.speechSynthesis.speak(utterance);
+}
+
+window.playSingleVerse = function(verseNum) {
+    const v = psalm147Data.find(item => item.verse === verseNum);
+    if (v) startQueuePlayback([v]);
+};
+
+window.playSelectedRange = function() {
+    const start = parseInt(startVerseSelect.value, 10);
+    const end = parseInt(endVerseSelect.value, 10);
+    if (start > end) {
+        showToast('起始節數不可大於結束節數，請重新選擇範圍。');
+        return;
+    }
+    const list = psalm147Data.filter(v => v.verse >= start && v.verse <= end);
+    startQueuePlayback(list);
+};
+
+window.playWholeChapter = function() {
+    startVerseSelect.value = "1";
+    endVerseSelect.value = "20";
+    startQueuePlayback(psalm147Data);
+};
+
+window.togglePauseSpeech = function() {
+    if (!isSpeaking) return;
+    if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+        pauseResumeBtn.textContent = '⏸ 暫停';
+        ttsStatusText.textContent = '繼續誦讀中...';
+    } else {
+        window.speechSynthesis.pause();
+        pauseResumeBtn.textContent = '▶ 繼續';
+        ttsStatusText.textContent = '已暫停誦讀';
+    }
+};
+
+window.stopSpeech = function() {
+    isSpeaking = false;
+    window.speechSynthesis.cancel();
+    clearReadingHighlights();
+    pauseResumeBtn.disabled = true;
+    stopBtn.disabled = true;
+    pauseResumeBtn.textContent = '⏸ 暫停';
+};
+
+if ('speechSynthesis' in window) {
+    window.speechSynthesis.onvoiceschanged = () => getHebrewVoice();
+}
+
+window.addEventListener('DOMContentLoaded', renderAll);
+</script>
+</body>
+</html>
