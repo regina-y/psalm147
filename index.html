@@ -15,7 +15,7 @@
                     fontFamily: {
                         sans: ['"Noto Sans TC"', 'sans-serif'],
                         serifTC: ['"Noto Serif TC"', 'serif'],
-                        hebrew: ['"SBL Hebrew"', '"Ezra SIL"', '"Noto Serif Hebrew"', 'serif'],
+                        hebrew: ['"SBL Hebrew"', '"Ezra SIL"', '"Noto Serif Hebrew"', '"Times New Roman"', 'serif'],
                     },
                     colors: {
                         wordParticiple: '#1d4ed8', // 藍色：分詞 Participle
@@ -55,8 +55,8 @@
             box-shadow: 0 4px 16px -2px rgba(245, 158, 11, 0.22);
         }
         @keyframes pulseHighlight {
-            0% { background-color: #fde68a; }
-            100% { background-color: #ffffff; }
+            0% { background-color: #fde68a; border-color: #d97706; }
+            100% { background-color: #fafaf9; border-color: #e7e5e4; }
         }
         .note-highlight {
             animation: pulseHighlight 2.2s ease-out;
@@ -74,12 +74,12 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                 <div>
-                    <div class="flex items-center gap-2">
-                        <span class="px-2 py-0.5 text-xs font-bold bg-amber-800 text-amber-50 rounded">BHS 馬所拉文本</span>
-                        <span class="text-xs text-stone-500">תְּהִלִּים קמ״ז · Psalm 147 (vv. 1–20)</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2 py-0.5 text-xs font-bold bg-amber-800 text-amber-50 rounded">BHS 5th Ed. (1997)</span>
+                        <span class="text-xs text-stone-500">תְּהִלִּים קמ״ז · Psalm 147 (vv. 1–20) · pp. 1224–25</span>
                     </div>
                     <h1 class="text-lg sm:text-xl font-serifTC font-bold text-stone-900 mt-0.5">
-                        希伯來文聖經研讀：詩篇 147 篇（詞形分析、文本批判與經文誦讀）
+                        希伯來文聖經研讀：詩篇 147 篇（詞形分析、BHS 校勘與經文誦讀）
                     </h1>
                 </div>
 
@@ -129,15 +129,15 @@
                     </span>
                     <span class="inline-flex items-center gap-1.5 font-medium text-wordOther">
                         <span class="w-3 h-3 rounded-full bg-wordOther inline-block"></span>
-                        其餘詞類 (名詞/虛詞/形容詞等) — 黑色
+                        其餘詞類 — 黑色
                     </span>
                 </div>
                 <div class="flex items-center gap-3">
                     <label class="inline-flex items-center gap-1.5 cursor-pointer text-stone-600 select-none">
                         <input type="checkbox" id="toggleTransCheckbox" checked onchange="toggleTranslations()" class="rounded text-amber-700">
-                        <span>顯示中文和合本對照</span>
+                        <span>顯示中文對照</span>
                     </label>
-                    <span id="ttsStatusText" class="text-amber-800 font-medium hidden sm:inline">滑鼠移至單字可即時查看字義</span>
+                    <span id="ttsStatusText" class="text-amber-800 font-medium hidden sm:inline">滑鼠移至單字即時查看字義</span>
                 </div>
             </div>
         </div>
@@ -176,215 +176,282 @@
     <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
         <!-- 左欄：BHS 詩篇 147 篇第 1–20 節經文 -->
-        <section class="lg:col-span-8 space-y-3" id="versesContainer"></section>
+        <section class="lg:col-span-7 space-y-3" id="versesContainer"></section>
 
-        <!-- 右欄：單字詞形鎖定解析器 + BHS 文本批判與 Ketiv/Qere 學術備註 -->
-        <aside class="lg:col-span-4 space-y-5 lg:sticky lg:top-28">
+        <!-- 右欄：單字詞形鎖定解析器 + BHS 文本批判 (18) / 縮寫符號速查 (20) 分頁面板 -->
+        <aside class="lg:col-span-5 space-y-4 lg:sticky lg:top-28">
 
             <!-- 單字詞形鎖定解析器 -->
             <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4">
-                <div class="flex items-center justify-between border-b border-stone-100 pb-2 mb-3">
-                    <h2 class="text-sm font-bold text-stone-800">🔍 單字詞形解析器（點擊經文單字鎖定）</h2>
+                <div class="flex items-center justify-between border-b border-stone-100 pb-2 mb-2.5">
+                    <h2 class="text-sm font-bold text-stone-800">🔍 單字詞形解析器（點擊單字鎖定）</h2>
                     <span id="inspectorVerseBadge" class="text-xs px-2 py-0.5 rounded bg-stone-100 text-stone-600">未選取</span>
                 </div>
                 <div id="wordInspectorBody" class="text-xs text-stone-600 space-y-2">
-                    <p class="text-stone-400 italic py-3 text-center">將滑鼠移至任意希伯來文單字可即時預覽字義；點擊單字可在此處鎖定完整詞形與校勘連結。</p>
+                    <p class="text-stone-400 italic py-2 text-center">滑鼠移至任意單字可即時預覽字義；點擊單字可鎖定詳細詞形與校勘跳轉。</p>
                 </div>
             </div>
 
-            <!-- BHS 文本批判與 Ketiv / Qere 學術備註欄 -->
-            <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 max-h-[65vh] overflow-y-auto">
-                <div class="flex items-center justify-between border-b border-stone-100 pb-2 mb-3">
-                    <h2 class="text-sm font-bold text-stone-800">📜 BHS 文本批判與 Ketiv / Qere 備註</h2>
-                    <span class="text-[11px] px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">Apparatus & K/Q</span>
+            <!-- BHS 文本批判 (18) 與縮寫速查 (20) 雙分頁面板 -->
+            <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 flex flex-col max-h-[66vh]">
+                <!-- 分頁切換列 -->
+                <div class="flex items-center gap-1.5 border-b border-stone-200 pb-2.5 mb-3 shrink-0">
+                    <button id="tabBtnApparatus" onclick="switchRightTab('apparatus')" class="flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold bg-amber-800 text-white transition">
+                        📜 BHS 校勘備註 (18)
+                    </button>
+                    <button id="tabBtnSigla" onclick="switchRightTab('sigla')" class="flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold bg-stone-100 text-stone-700 hover:bg-stone-200 transition">
+                        📖 縮寫符號速查 (20)
+                    </button>
                 </div>
-                <div id="criticalNotesContainer" class="space-y-3 text-xs leading-relaxed"></div>
+
+                <!-- 分頁一：BHS 校勘備註 (18筆) -->
+                <div id="panelApparatus" class="flex flex-col min-h-0 flex-1">
+                    <div class="flex items-center justify-between gap-2 mb-2.5 shrink-0">
+                        <label for="apparatusVerseFilter" class="text-xs font-medium text-stone-600">篩選節數：</label>
+                        <select id="apparatusVerseFilter" onchange="renderApparatusNotes()" class="flex-1 bg-stone-50 border border-stone-300 rounded-lg px-2 py-1 text-xs font-medium">
+                            <option value="all">顯示全部校勘條目（共 13 節 / 18 筆）</option>
+                        </select>
+                    </div>
+                    <div id="criticalNotesContainer" class="space-y-3 text-xs leading-relaxed overflow-y-auto pr-1"></div>
+                </div>
+
+                <!-- 分頁二：BHS 拉丁縮寫與符號速查表 (20個) -->
+                <div id="panelSigla" class="hidden flex-col min-h-0 flex-1">
+                    <div class="mb-2.5 shrink-0">
+                        <input type="text" id="siglaSearchInput" oninput="renderSiglaTable()" placeholder="搜尋符號、拉丁原文或中文含義（如 𝔊, prp, K, Q）..." class="w-full bg-stone-50 border border-stone-300 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-amber-700">
+                    </div>
+                    <div id="siglaListContainer" class="space-y-2 text-xs overflow-y-auto pr-1"></div>
+                </div>
             </div>
 
         </aside>
     </main>
 
     <footer class="bg-white border-t border-stone-200 py-3 px-4 text-center text-xs text-stone-500 mt-8">
-        Biblia Hebraica Stuttgartensia (BHS) 詩篇 147 篇互動研讀系統 · 詞性標註依傳統馬所拉文法分析
+        Biblia Hebraica Stuttgartensia (BHS, 5. Aufl., 1997, pp. 1224–25) 詩篇 147 篇互動研讀系統
     </footer>
 
 <script>
 // ============================================================================
-// 1. BHS 文本批判與 Ketiv / Qere 學術備註資料庫
+// 1. BHS 詩篇 147 篇完整 18 筆文本批判與 Ketiv / Qere 校勘資料庫
 // ============================================================================
-const criticalNotesData = [
-  {
-    "id": "1a",
-    "verse": 1,
-    "marker": "a",
-    "type": "文本批判（Apparatus Criticus）",
-    "bhsCode": "𝔊 ad αἰνεῖτε τὸν κύριον",
-    "summary": "七十士譯本（𝔊）在此處加上希臘文「你們要讚美主」。",
-    "explanation": "反映希臘譯本在段落或讚美句式處增補讚美呼語的習慣；馬所拉經文（MT）則無此附加詞。"
-  },
-  {
-    "id": "1b",
-    "verse": 1,
-    "marker": "b",
-    "type": "文本批判（Apparatus Criticus）",
-    "bhsCode": "Ms זַמְּרוּ",
-    "summary": "部分希伯來文抄本（Ms）作「זַמְּרוּ」（歌頌／彈奏）。",
-    "explanation": "屬次要希伯來文抄本異文，可能受讚美詩常見動詞或鄰近經文類化影響。"
-  },
-  {
-    "id": "1c",
-    "verse": 1,
-    "marker": "c",
-    "type": "文本批判（Apparatus Criticus）",
-    "bhsCode": "Ms לֵא׳",
-    "summary": "部分希伯來文抄本（Ms）作「לֵא׳」（即 לֵאמֹר，「說道／如下」）。",
-    "explanation": "屬於抄本層面的引語或說明性詞彙變體，並非主流馬所拉經文。"
-  },
-  {
-    "id": "1d",
-    "verse": 1,
-    "marker": "d",
-    "type": "文本批判（Apparatus Criticus）",
-    "bhsCode": "cf 2,2b",
-    "summary": "參照詩篇 2 篇 2b 節。",
-    "explanation": "BHS 編者提供平行或相關經文參照，供比對句法、詞彙或詩行結構。"
-  },
-  {
-    "id": "2a",
-    "verse": 2,
-    "marker": "a",
-    "type": "文本批判（Apparatus Criticus）",
-    "bhsCode": "𝔊𝔖 pr cop",
-    "summary": "七十士譯本（𝔊）與敘利亞譯本（𝔖）在詞首加上連接詞（cop）。",
-    "explanation": "古譯本在銜接前後分句時常補上連接詞（如 וְ-），屬常見譯文句法調整。"
-  },
-  {
-    "id": "4a",
-    "verse": 4,
-    "marker": "a",
-    "type": "文本批判（Apparatus Criticus）",
-    "bhsCode": "𝔊𝔖 pr cop",
-    "summary": "七十士譯本（𝔊）與敘利亞譯本（𝔖）在詞首加上連接詞（cop）。",
-    "explanation": "古譯本為使分句連接更順暢而增補連接詞，不必然代表底本缺少連詞。"
-  },
-  {
-    "id": "5a",
-    "verse": 5,
-    "marker": "a",
-    "type": "文本批判（Apparatus Criticus）",
-    "bhsCode": "nonn Mss 𝔊𝔖 וְל׳",
-    "summary": "若干希伯來文抄本（nonn Mss）及 𝔊、𝔖 作「וְל׳」（即 וְלֹא，帶連詞的否定詞）。",
-    "explanation": "顯示部分希伯來文抄本與古譯本在連接否定句時保留或加上連詞 וְ-，與主流拼寫略有不同。"
-  },
-  {
-    "id": "8a",
-    "verse": 8,
-    "marker": "a",
-    "type": "文本批判（Apparatus Criticus）",
-    "bhsCode": "𝔊* ad καὶ χλόην τῇ δουλείᾳ τῶν ἀνθρώπων cf 104,14; prb haec vel sim vb exc",
-    "summary": "原始七十士譯本（𝔊*）加上「並青草供人服事／勞作之用」（參詩 104:14）；BHS 認為此類或類似詞語可能脫落。",
-    "explanation": "涉及創造供應人類與牲畜的詞句是否曾在傳抄中因脫漏（exc）而缺漏，可與詩篇 104:14 對照。"
-  },
-  {
-    "id": "9a",
-    "verse": 9,
-    "marker": "a",
-    "type": "文本批判（Apparatus Criticus）",
-    "bhsCode": "Ms 𝔊𝔖 וְל׳",
-    "summary": "部分希伯來文抄本（Ms）與 𝔊、𝔖 作「וְל׳」（即 וְלֹא，帶連詞 וְ-）。",
-    "explanation": "反映部分抄本與古譯本在該處句首或分句連接詞上的變體。"
-  },
-  {
-    "id": "9b",
-    "verse": 9,
-    "marker": "b",
-    "type": "文本批判（Apparatus Criticus）",
-    "bhsCode": "𝔊 ad αὐτόν",
-    "summary": "七十士譯本（𝔊）加上希臘文「αὐτόν」（他／向他）。",
-    "explanation": "希臘譯本為明確標示呼求或轉向的對象而增補代名詞。"
-  },
-  {
-    "id": "10a",
-    "verse": 10,
-    "marker": "a",
-    "type": "文本批判（Apparatus Criticus）",
-    "bhsCode": "mlt Mss 𝔊𝔖 וְלא",
-    "summary": "許多希伯來文抄本（mlt Mss）及 𝔊、𝔖 讀作「וְלא」（וְלֹא，帶連詞 וְ-）。",
-    "explanation": "較多希伯來文抄本與古譯本在此處呈現帶連接詞 וְ- 的形式。"
-  },
-  {
-    "id": "11a",
-    "verse": 11,
-    "marker": "a",
-    "type": "文本批判（Apparatus Criticus）",
-    "bhsCode": "𝔊BSA ad πᾶσιν",
-    "summary": "七十士譯本的梵蒂岡抄本（B）、西乃抄本（S）與亞歷山大抄本（A）加上「πᾶσιν」（向眾人／對所有人）。",
-    "explanation": "三大重要希臘抄本一致加上 πᾶσιν，屬古譯本層面的語意擴充或強調。"
-  },
-  {
-    "id": "12a",
-    "verse": 12,
-    "marker": "a",
-    "type": "文本批判（Apparatus Criticus）",
-    "bhsCode": "𝔊 pr Αλληλουια et novum Ps incip",
-    "summary": "七十士譯本（𝔊）在開頭加上「哈利路亞」，並視此處為新詩篇的開始。",
-    "explanation": "反映希伯來馬所拉傳統與七十士譯本傳統在詩篇分篇上的差異：LXX 傳統常在此另起新篇。"
-  },
-  {
-    "id": "15a",
-    "verse": 15,
-    "marker": "a",
-    "type": "文本批判（Apparatus Criticus）",
-    "bhsCode": "prp על",
-    "summary": "BHS 提出／建議改讀或考慮介系詞「עַל」（在……之上／向……）。",
-    "explanation": "屬於編者提出的擬議讀法（prp），供比對介系詞用法與語境合理性。"
-  },
-  {
-    "id": "17a",
-    "verse": 17,
-    "marker": "a–a",
-    "type": "文本批判（Apparatus Criticus）",
-    "bhsCode": "prp מַיִם יַעֲמֹדוּ",
-    "summary": "針對 a–a 標示區段，BHS 提出「מַיִם יַעֲמֹדוּ」（水必站立／凝結／止住）。",
-    "explanation": "屬於針對該段經文的擬議讀法（prp），用於探討嚴寒使水凝結或停滯的修辭與文本還原可能。"
-  },
-  {
-    "id": "19a",
-    "verse": 19,
-    "marker": "a",
-    "type": "Ketiv / Qere",
-    "bhsCode": "ℭ mlt Mss 𝔗 ut Q, K 𝔊α´σ´𝔖 וֹ— ut 18",
-    "summary": "開羅藏經庫殘片（ℭ）、多數抄本（mlt Mss）與他爾根（𝔗）同 Qere（Q）；Ketiv（K）同 𝔊、亞奎拉（α´）、對馬可（σ´）及 𝔖 作「וֹ—」（參第 18 節）。",
-    "explanation": "典型的 Ketiv / Qere 校勘：子音拼寫（Ketiv）與部分古譯本呈現單數後綴形式，傳統誦讀（Qere）與他爾根則按複數語境理解，並可與第 18 節對照。"
-  },
-  {
-    "id": "20a",
-    "verse": 20,
-    "marker": "a",
-    "type": "文本批判（Apparatus Criticus）",
-    "bhsCode": "𝔔 om cop, 𝔊𝔖 Hier ad suff 3 sg",
-    "summary": "昆蘭古卷（𝔔）省略連接詞（cop）；𝔊、𝔖 與耶柔米拉丁譯本（Hier）加上第三人稱單數後綴（suff 3 sg）。",
-    "explanation": "結合死海古卷與三大古譯本的見證，顯示此處在連接詞有無與人稱代名詞後綴上存在傳承差異。"
-  },
-  {
-    "id": "20b",
-    "verse": 20,
-    "marker": "b",
-    "type": "文本批判（Apparatus Criticus）",
-    "bhsCode": "𝔔 הודיעם, 𝔊(𝔖𝔗) ἐδήλωσεν αὐτοῖς = יֹדִעֵם",
-    "summary": "昆蘭古卷（𝔔）作「הודיעם」；𝔊（及 𝔖、𝔗 相關見證）作「ἐδήλωσεν αὐτοῖς」，對應希伯來文「יֹדִעֵם」。",
-    "explanation": "呈現昆蘭古卷（הודיעם）與古譯本對應詞形（יֹדִעֵם）在動詞時態／詞幹與受詞後綴上的早期希伯來文見證。"
-  }
+const apparatusNotes = [
+    {
+        id: "1a",
+        verse: 1,
+        marker: "1a",
+        type: "文本批判（Apparatus Criticus）",
+        bhsCode: "𝔊 ad αἰνεῖτε τὸν κύριον",
+        summary: "七十士譯本（𝔊）在此處加上希臘文「你們要讚美主」。",
+        explanation: "反映希臘譯本在段落或讚美句式處增補讚美呼語的習慣；馬所拉經文（MT）則無此附加詞。",
+        sigla: ["𝔊", "ad"]
+    },
+    {
+        id: "1b",
+        verse: 1,
+        marker: "1b",
+        type: "文本批判（Apparatus Criticus）",
+        bhsCode: "Ms זַמְּרוּ",
+        summary: "部分希伯來文抄本（Ms）作「זַמְּרוּ」（歌頌／彈奏）。",
+        explanation: "屬次要希伯來文抄本異文，可能受讚美詩常見動詞或鄰近經文類化影響。",
+        sigla: []
+    },
+    {
+        id: "1c",
+        verse: 1,
+        marker: "1c",
+        type: "文本批判（Apparatus Criticus）",
+        bhsCode: "Ms לֵא׳",
+        summary: "部分希伯來文抄本（Ms）作「לֵא׳」（即 לֵאמֹר，「說道／如下」）。",
+        explanation: "屬於抄本層面的引語或說明性詞彙變體，並非主流馬所拉經文。",
+        sigla: []
+    },
+    {
+        id: "1d",
+        verse: 1,
+        marker: "1d",
+        type: "文本批判（Apparatus Criticus）",
+        bhsCode: "cf 2,2b",
+        summary: "參照詩篇 2 篇 2b 節。",
+        explanation: "BHS 編者提供平行或相關經文參照，供比對句法、詞彙或詩行結構。",
+        sigla: ["cf"]
+    },
+    {
+        id: "2a",
+        verse: 2,
+        marker: "2a",
+        type: "文本批判（Apparatus Criticus）",
+        bhsCode: "𝔊𝔖 pr cop",
+        summary: "七十士譯本（𝔊）與敘利亞譯本（𝔖）在詞首加上連接詞（cop）。",
+        explanation: "古譯本在銜接前後分句時常補上連接詞（如 וְ-），屬常見譯文句法調整。",
+        sigla: ["𝔊", "𝔖", "pr", "cop"]
+    },
+    {
+        id: "4a",
+        verse: 4,
+        marker: "4a",
+        type: "文本批判（Apparatus Criticus）",
+        bhsCode: "𝔊𝔖 pr cop",
+        summary: "七十士譯本（𝔊）與敘利亞譯本（𝔖）在詞首加上連接詞（cop）。",
+        explanation: "古譯本為使分句連接更順暢而增補連接詞，不必然代表底本缺少連詞。",
+        sigla: ["𝔊", "𝔖", "pr", "cop"]
+    },
+    {
+        id: "5a",
+        verse: 5,
+        marker: "5a",
+        type: "文本批判（Apparatus Criticus）",
+        bhsCode: "nonn Mss 𝔊𝔖 וְל׳",
+        summary: "若干希伯來文抄本（nonn Mss）及 𝔊、𝔖 作「וְל׳」（即 וְלֹא，帶連詞的否定詞）。",
+        explanation: "顯示部分希伯來文抄本與古譯本在連接否定句時保留或加上連詞 וְ-，與主流拼寫略有不同。",
+        sigla: ["nonn Mss", "𝔊", "𝔖"]
+    },
+    {
+        id: "8a",
+        verse: 8,
+        marker: "8a",
+        type: "文本批判（Apparatus Criticus）",
+        bhsCode: "𝔊* ad καὶ χλόην τῇ δουλείᾳ τῶν ἀνθρώπων cf 104,14; prb haec vel sim vb exc",
+        summary: "原始七十士譯本（𝔊*）加上「並青草供人服事／勞作之用」（參詩 104:14）；BHS 認為此類或類似詞語可能脫落。",
+        explanation: "涉及創造供應人類與牲畜的詞句是否曾在傳抄中因脫漏（exc）而缺漏，可與詩篇 104:14 對照。",
+        sigla: ["𝔊", "ad", "cf", "prb", "exc"]
+    },
+    {
+        id: "9a",
+        verse: 9,
+        marker: "9a",
+        type: "文本批判（Apparatus Criticus）",
+        bhsCode: "Ms 𝔊𝔖 וְל׳",
+        summary: "部分希伯來文抄本（Ms）與 𝔊、𝔖 作「וְל׳」（即 וְלֹא，帶連詞 וְ-）。",
+        explanation: "反映部分抄本與古譯本在該處句首或分句連接詞上的變體。",
+        sigla: ["𝔊", "𝔖"]
+    },
+    {
+        id: "9b",
+        verse: 9,
+        marker: "9b",
+        type: "文本批判（Apparatus Criticus）",
+        bhsCode: "𝔊 ad αὐτόν",
+        summary: "七十士譯本（𝔊）加上希臘文「αὐτόν」（他／向他）。",
+        explanation: "希臘譯本為明確標示呼求或轉向的對象而增補代名詞。",
+        sigla: ["𝔊", "ad"]
+    },
+    {
+        id: "10a",
+        verse: 10,
+        marker: "10a",
+        type: "文本批判（Apparatus Criticus）",
+        bhsCode: "mlt Mss 𝔊𝔖 וְלא",
+        summary: "許多希伯來文抄本（mlt Mss）及 𝔊、𝔖 讀作「וְלא」（וְלֹא，帶連詞 וְ-）。",
+        explanation: "較多希伯來文抄本與古譯本在此處呈現帶連接詞 וְ- 的形式。",
+        sigla: ["mlt Mss", "𝔊", "𝔖"]
+    },
+    {
+        id: "11a",
+        verse: 11,
+        marker: "11a",
+        type: "文本批判（Apparatus Criticus）",
+        bhsCode: "𝔊BSA ad πᾶσιν",
+        summary: "七十士譯本的梵蒂岡抄本（B）、西乃抄本（S）與亞歷山大抄本（A）加上「πᾶσιν」（向眾人／對所有人）。",
+        explanation: "三大重要希臘抄本一致加上 πᾶσιν，屬古譯本層面的語意擴充或強調。",
+        sigla: ["𝔊", "ad"]
+    },
+    {
+        id: "12a",
+        verse: 12,
+        marker: "12a",
+        type: "文本批判（Apparatus Criticus）",
+        bhsCode: "𝔊 pr Αλληλουια et novum Ps incip",
+        summary: "七十士譯本（𝔊）在開頭加上「哈利路亞」，並視此處為新詩篇的開始。",
+        explanation: "反映希伯來馬所拉傳統與七十士譯本傳統在詩篇分篇上的差異：LXX 傳統常在此另起新篇。",
+        sigla: ["𝔊", "pr"]
+    },
+    {
+        id: "15a",
+        verse: 15,
+        marker: "15a",
+        type: "文本批判（Apparatus Criticus）",
+        bhsCode: "prp על",
+        summary: "BHS 提出／建議改讀或考慮介系詞「עַל」（在……之上／向……）。",
+        explanation: "屬於編者提出的擬議讀法（prp），供比對介系詞用法與語境合理性。",
+        sigla: ["prp"]
+    },
+    {
+        id: "17a",
+        verse: 17,
+        marker: "17a–a",
+        type: "文本批判（Apparatus Criticus）",
+        bhsCode: "prp מַיִם יַעֲמֹדוּ",
+        summary: "針對 a–a 標示區段，BHS 提出「מַיִם יַעֲמֹדוּ」（水必站立／凝結／止住）。",
+        explanation: "屬於針對該段經文的擬議讀法（prp），用於探討嚴寒使水凝結或停滯的修辭與文本還原可能。",
+        sigla: ["prp"]
+    },
+    {
+        id: "19a",
+        verse: 19,
+        marker: "19a",
+        type: "Ketiv / Qere",
+        bhsCode: "ℭ mlt Mss 𝔗 ut Q, K 𝔊α´σ´𝔖 וֹ— ut 18",
+        summary: "開羅藏經庫殘片（ℭ）、多數抄本（mlt Mss）與他爾根（𝔗）同 Qere（Q）；Ketiv（K）同 𝔊、亞奎拉（α´）、對馬可（σ´）及 𝔖 作「וֹ—」（參第 18 節）。",
+        explanation: "典型的 Ketiv / Qere 校勘：子音拼寫（Ketiv，דְּבָרָו）與部分古譯本呈現單數後綴形式，傳統誦讀（Qere，דְּבָרָיו）與他爾根則按複數語境理解，並可與第 18 節對照。",
+        sigla: ["ℭ", "mlt Mss", "𝔗", "Q", "K", "𝔊", "α´", "σ´", "𝔖"]
+    },
+    {
+        id: "20a",
+        verse: 20,
+        marker: "20a",
+        type: "文本批判（Apparatus Criticus）",
+        bhsCode: "𝔔 om cop, 𝔊𝔖 Hier ad suff 3 sg",
+        summary: "昆蘭古卷（𝔔）省略連接詞（cop）；𝔊、𝔖 與耶柔米拉丁譯本（Hier）加上第三人稱單數後綴（suff 3 sg）。",
+        explanation: "結合死海古卷與三大古譯本的見證，顯示此處在連接詞有無與人稱代名詞後綴上存在傳承差異。",
+        sigla: ["𝔔", "om", "cop", "𝔊", "𝔖", "Hier", "ad"]
+    },
+    {
+        id: "20b",
+        verse: 20,
+        marker: "20b",
+        type: "文本批判（Apparatus Criticus）",
+        bhsCode: "𝔔 הודיעם, 𝔊(𝔖𝔗) ἐδήλωσεν αὐτοῖς = יֹדִעֵם",
+        summary: "昆蘭古卷（𝔔）作「הודיעם」；𝔊（及 𝔖、𝔗 相關見證）作「ἐδήλωσεν αὐτοῖς」，對應希伯來文「יֹדִעֵם」。",
+        explanation: "呈現昆蘭古卷（הודיעם）與古譯本對應詞形（יֹדִעֵם）在動詞時態／詞幹與受詞後綴上的早期希伯來文見證。",
+        sigla: ["𝔔", "𝔊", "𝔖", "𝔗"]
+    }
 ];
 
 // ============================================================================
-// 2. BHS 詩篇 147 篇（第 1–20 節）完整經文與逐字詞性資料
+// 2. 完整 20 個 BHS 拉丁縮寫與符號速查對照資料
+// ============================================================================
+const bhsSiglaData = [
+    { symbol: "𝔊", latin: "versio LXX interpretum Graeca", meaning: "七十士譯本（希臘文舊約譯本）；未加附加符號時指全部或最權威的希臘抄本。" },
+    { symbol: "𝔖", latin: "versio Syriaca", meaning: "敘利亞別希他譯本（由 𝔖A 與 𝔖W 見證確立）。" },
+    { symbol: "𝔔", latin: "libri manuscripti Hebraici nuper prope chirbet qumrān reperti", meaning: "昆蘭死海古卷（希伯來文古卷殘片）。" },
+    { symbol: "ℭ", latin: "fragmentum codicis Hebraici in geniza Cairensi repertum", meaning: "開羅藏經庫（Cairo Geniza）出土的希伯來文抄本殘片。" },
+    { symbol: "𝔗", latin: "Targum", meaning: "他爾根（舊約亞蘭文意譯／釋義譯本）。" },
+    { symbol: "Hier", latin: "Hieronymus", meaning: "耶柔米（Jerome）的拉丁文譯本；詩篇中指 Psalterium iuxta Hebraeos。" },
+    { symbol: "pr", latin: "praemittit / praemitte(ndum)", meaning: "放在……之前／在詞首或句首加上。" },
+    { symbol: "ad", latin: "addit / addunt", meaning: "加上／增補詞句。" },
+    { symbol: "om", latin: "omittit / omittunt", meaning: "省略／缺漏某詞或某成分。" },
+    { symbol: "prp", latin: "propositum / proponit", meaning: "提出／建議改讀或考慮某種讀法。" },
+    { symbol: "cf", latin: "confer(endum)", meaning: "參照／比對（引導對照其他經文或處境）。" },
+    { symbol: "nonn Mss", latin: "nonnulli codices manuscripti", meaning: "若干希伯來文抄本（依 BHS 說明約指 11–20 份抄本）。" },
+    { symbol: "mlt Mss", latin: "multi codices manuscripti", meaning: "許多希伯來文抄本（依 BHS 說明指超過 20 份抄本）。" },
+    { symbol: "K", latin: "Ketib", meaning: "馬所拉經文「所寫」的輔音拼寫形式。" },
+    { symbol: "Q", latin: "Qere", meaning: "馬所拉傳統「所讀」的發音／讀法。" },
+    { symbol: "α´", latin: "Aquila", meaning: "亞奎拉（Aquila）希臘文直譯本。" },
+    { symbol: "σ´", latin: "Symmachus", meaning: "對馬可（Symmachus）希臘文譯本。" },
+    { symbol: "cop", latin: "copula", meaning: "連接詞（希伯來文中常見為 וְ-，意為「和、而、且」）。" },
+    { symbol: "exc", latin: "excidit / exciderunt", meaning: "脫落／在傳抄過程中遺漏。" },
+    { symbol: "prb", latin: "probabiliter", meaning: "很可能／大概（表示編者推測的判斷程度）。" }
+];
+
+// ============================================================================
+// 3. BHS 詩篇 147 篇（第 1–20 節）完整經文與逐字詞性資料
 //    pos: 'participle' (藍色) | 'verb' (棕色) | 'other' (黑色)
 // ============================================================================
 const psalm147Data = [
     {
         verse: 1,
-        noteId: "note-v1",
+        badgeLabel: "1a–1d",
         zh: "你們要讚美耶和華！因歌頌我們的神為善為美；讚美的話是合宜的。",
         words: [
             { text: "הַלְלוּ־יָהּ", pos: "verb", root: "הלל", form: "Piel 祈使式 2陽複 + 神名縮寫 יָהּ", gloss: "你們要讚美耶和華" },
@@ -392,12 +459,13 @@ const psalm147Data = [
             { text: "זַמְּרָה", pos: "verb", root: "זמר", form: "Piel 祈使式 2陽單（帶強調尾音 ה ָ）", gloss: "要歌頌" },
             { text: "אֱלֹהֵינוּ", pos: "other", root: "אֱלֹהִים", form: "名詞 陽複 + 1複詞尾", gloss: "我們的神" },
             { text: "כִּי־נָעִים", pos: "other", root: "נעים", form: "連接詞 כִּי + 形容詞 陽單", gloss: "因為……是愉悅美好的" },
-            { text: "נָאוָה", pos: "other", root: "נאוה", form: "形容詞 陰單（與讚美一致）", gloss: "合宜的、相稱的" },
+            { text: "נָאוָה", pos: "other", root: "נאוה", form: "形容詞 陰單", gloss: "合宜的、相稱的" },
             { text: "תְהִלָּה׃", pos: "other", root: "הלל", form: "名詞 陰單", gloss: "讚美" }
         ]
     },
     {
         verse: 2,
+        badgeLabel: "2a",
         zh: "耶和華建造耶路撒冷，聚集以色列中被趕散的人。",
         words: [
             { text: "בּוֹנֵה", pos: "participle", root: "בנה", form: "Qal 主動分詞 陽單", gloss: "建造（者）" },
@@ -410,6 +478,7 @@ const psalm147Data = [
     },
     {
         verse: 3,
+        badgeLabel: null,
         zh: "他醫好傷心的人，裹好他們的傷處。",
         words: [
             { text: "הָרֹפֵא", pos: "participle", root: "רפא", form: "冠詞 הָ + Qal 主動分詞 陽單", gloss: "那醫治（者）" },
@@ -421,18 +490,20 @@ const psalm147Data = [
     },
     {
         verse: 4,
+        badgeLabel: "4a",
         zh: "他數點星宿的數目，一一稱他的名。",
         words: [
             { text: "מוֹנֶה", pos: "participle", root: "מנה", form: "Qal 主動分詞 陽單", gloss: "數點（者）" },
             { text: "מִסְפָּר", pos: "other", root: "ספר", form: "名詞 陽單", gloss: "數目" },
             { text: "לַכּוֹכָבִים", pos: "other", root: "כּוֹכָב", form: "介系詞＋冠詞 לַ + 名詞 陽複", gloss: "給眾星宿" },
             { text: "לְכֻלָּם", pos: "other", root: "כֹּל", form: "介系詞 לְ + 名詞 陽單 + 3陽複詞尾", gloss: "給它們全部" },
-            { text: "שֵׁמוֹת", pos: "other", root: "שֵׁם", form: "名詞 陽複（不規則複數形）", gloss: "名字" },
+            { text: "שֵׁמוֹת", pos: "other", root: "שֵׁם", form: "名詞 陽複", gloss: "名字" },
             { text: "יִקְרָא׃", pos: "verb", root: "קרא", form: "Qal 未完成式 3陽單", gloss: "他稱呼、呼叫" }
         ]
     },
     {
         verse: 5,
+        badgeLabel: "5a",
         zh: "我們的主為大，最有能力；他的智慧無法測度。",
         words: [
             { text: "גָּדוֹל", pos: "other", root: "גדל", form: "形容詞 陽單", gloss: "偉大的" },
@@ -445,6 +516,7 @@ const psalm147Data = [
     },
     {
         verse: 6,
+        badgeLabel: null,
         zh: "耶和華扶持謙卑人，將惡人傾覆於地。",
         words: [
             { text: "מְעוֹדֵד", pos: "participle", root: "עוד", form: "Polel 主動分詞 陽單", gloss: "扶持、堅固（者）" },
@@ -457,6 +529,7 @@ const psalm147Data = [
     },
     {
         verse: 7,
+        badgeLabel: null,
         zh: "你們要以感謝向耶和華歌唱，用琴向我們的神歌頌。",
         words: [
             { text: "עֱנוּ", pos: "verb", root: "ענה", form: "Qal 祈使式 2陽複", gloss: "你們要應和／歌唱" },
@@ -469,7 +542,7 @@ const psalm147Data = [
     },
     {
         verse: 8,
-        noteId: "note-v8",
+        badgeLabel: "8a",
         zh: "他用雲遮天，為地降雨，使草生長在山上。",
         words: [
             { text: "הַמְכַסֶּה", pos: "participle", root: "כסה", form: "冠詞 הַ + Piel 主動分詞 陽單", gloss: "那遮蓋（者）" },
@@ -485,6 +558,7 @@ const psalm147Data = [
     },
     {
         verse: 9,
+        badgeLabel: "9a–9b",
         zh: "他賜食給走獸和啼叫的小烏鴉。",
         words: [
             { text: "נוֹתֵן", pos: "participle", root: "נתן", form: "Qal 主動分詞 陽單", gloss: "賜予（者）" },
@@ -493,11 +567,12 @@ const psalm147Data = [
             { text: "לִבְנֵי", pos: "other", root: "בֵּן", form: "介系詞 לִ + 名詞 陽複 附屬形", gloss: "給……的幼雛" },
             { text: "עֹרֵב", pos: "other", root: "עֹרֵב", form: "名詞 陽單", gloss: "烏鴉" },
             { text: "אֲשֶׁר", pos: "other", root: "אֲשֶׁר", form: "關係代名詞", gloss: "那……的" },
-            { text: "יִקְרָאוּ׃", pos: "verb", root: "קרא", form: "Qal 未完成式 3陽複（含停頓尾音 וּ）", gloss: "牠們啼叫、呼求" }
+            { text: "יִקְרָאוּ׃", pos: "verb", root: "קרא", form: "Qal 未完成式 3陽複（停頓形）", gloss: "牠們啼叫、呼求" }
         ]
     },
     {
         verse: 10,
+        badgeLabel: "10a",
         zh: "他不喜悅馬的力大，不喜愛人的腿快。",
         words: [
             { text: "לֹא", pos: "other", root: "לֹא", form: "否定副詞", gloss: "不" },
@@ -511,7 +586,7 @@ const psalm147Data = [
     },
     {
         verse: 11,
-        noteId: "note-v11",
+        badgeLabel: "11a",
         zh: "耶和華喜愛敬畏他和盼望他慈愛的人。",
         words: [
             { text: "רוֹצֶה", pos: "participle", root: "רצה", form: "Qal 主動分詞 陽單", gloss: "喜愛（者）" },
@@ -523,6 +598,7 @@ const psalm147Data = [
     },
     {
         verse: 12,
+        badgeLabel: "12a",
         zh: "耶路撒冷啊，你要頌讚耶和華！錫安哪，你要讚美你的神！",
         words: [
             { text: "שַׁבְּחִי", pos: "verb", root: "שׁבח", form: "Piel 祈使式 2陰單", gloss: "妳要頌讚" },
@@ -535,6 +611,7 @@ const psalm147Data = [
     },
     {
         verse: 13,
+        badgeLabel: null,
         zh: "因為他堅固了你的門閂，賜福給你中間的兒女。",
         words: [
             { text: "כִּי־חִזַּק", pos: "verb", root: "חזק", form: "連接詞 כִּי + Piel 完成式 3陽單", gloss: "因為他堅固了" },
@@ -547,17 +624,19 @@ const psalm147Data = [
     },
     {
         verse: 14,
+        badgeLabel: null,
         zh: "他使你境內平安，用上好的麥子使你滿足。",
         words: [
             { text: "הַשָּׂם־גְּבוּלֵךְ", pos: "participle", root: "שׂים / גְּבוּל", form: "冠詞 הַ + Qal 主動分詞 陽單 + 名詞 גְּבוּלֵךְ", gloss: "那使妳境界成為……（者）" },
             { text: "שָׁלוֹם", pos: "other", root: "שָׁלוֹם", form: "名詞 陽單", gloss: "平安" },
             { text: "חֵלֶב", pos: "other", root: "חֵלֶב", form: "名詞 陽單 附屬形", gloss: "脂油、最上好的" },
             { text: "חִטִּים", pos: "other", root: "חִטָּה", form: "名詞 陰複", gloss: "麥子" },
-            { text: "יַשְׂבִּיעֵךְ׃", pos: "verb", root: "שׂבע", form: "Hiphil 未完成式 3陽單 + 2陰單受格詞尾", gloss: "他使妳飽足" }
+            { text: "יַשְׂבִּיעֵךְ׃", pos: "verb", root: "שׂבע", form: "Hiphil 未完成式 3陽單 + 2陰單詞尾", gloss: "他使妳飽足" }
         ]
     },
     {
         verse: 15,
+        badgeLabel: "15a",
         zh: "他發命在地；他的話頒行最快。",
         words: [
             { text: "הַשֹּׁלֵחַ", pos: "participle", root: "שׁלח", form: "冠詞 הַ + Qal 主動分詞 陽單", gloss: "那發出（者）" },
@@ -570,6 +649,7 @@ const psalm147Data = [
     },
     {
         verse: 16,
+        badgeLabel: null,
         zh: "他降雪如羊毛，撒霜如爐灰。",
         words: [
             { text: "הַנֹּתֵן", pos: "participle", root: "נתן", form: "冠詞 הַ + Qal 主動分詞 陽單", gloss: "那降下／賜下（者）" },
@@ -582,7 +662,7 @@ const psalm147Data = [
     },
     {
         verse: 17,
-        noteId: "note-v17",
+        badgeLabel: "17a–a",
         zh: "他擲下冰雹如碎渣；他發出寒冷，誰能當得起呢？",
         words: [
             { text: "מַשְׁלִיךְ", pos: "participle", root: "שׁלך", form: "Hiphil 主動分詞 陽單", gloss: "擲下、拋出（者）" },
@@ -596,6 +676,7 @@ const psalm147Data = [
     },
     {
         verse: 18,
+        badgeLabel: null,
         zh: "他一出令，這些就都消化；他使風颳起，水便流動。",
         words: [
             { text: "יִשְׁלַח", pos: "verb", root: "שׁלח", form: "Qal 未完成式 3陽單", gloss: "他發出" },
@@ -608,7 +689,7 @@ const psalm147Data = [
     },
     {
         verse: 19,
-        noteId: "note-v19-kq",
+        badgeLabel: "19a",
         zh: "他將他的道指示雅各，將他的律例典章指示以色列。",
         words: [
             { text: "מַגִּיד", pos: "participle", root: "נגד", form: "Hiphil 主動分詞 陽單", gloss: "宣示、指示（者）" },
@@ -628,7 +709,7 @@ const psalm147Data = [
     },
     {
         verse: 20,
-        noteId: "note-v20",
+        badgeLabel: "20a–20b",
         zh: "別國他都沒有這樣待過；至於他的典章，他們向來沒有知道。你們要讚美耶和華！",
         words: [
             { text: "לֹא", pos: "other", root: "לֹא", form: "否定副詞", gloss: "不、沒有" },
@@ -643,10 +724,12 @@ const psalm147Data = [
 ];
 
 // ============================================================================
-// 3. 畫面渲染與互動邏輯
+// 4. 畫面渲染與分頁控制邏輯
 // ============================================================================
 const versesContainer = document.getElementById('versesContainer');
 const criticalNotesContainer = document.getElementById('criticalNotesContainer');
+const siglaListContainer = document.getElementById('siglaListContainer');
+const apparatusVerseFilter = document.getElementById('apparatusVerseFilter');
 const startVerseSelect = document.getElementById('startVerseSelect');
 const endVerseSelect = document.getElementById('endVerseSelect');
 const wordInspectorBody = document.getElementById('wordInspectorBody');
@@ -669,18 +752,28 @@ function showToast(msg) {
     toastBanner.classList.remove('hidden');
 }
 
-function renderAll() {
-    // 填充節數下拉選單 (1-20)
+function initPage() {
+    // 填充朗讀節數下拉選單 (1-20)
     psalm147Data.forEach(item => {
-        const opt1 = new Option(`第 ${item.verse} 節`, item.verse);
-        const opt2 = new Option(`第 ${item.verse} 節`, item.verse);
-        startVerseSelect.add(opt1);
-        endVerseSelect.add(opt2);
+        startVerseSelect.add(new Option(`第 ${item.verse} 節`, item.verse));
+        endVerseSelect.add(new Option(`第 ${item.verse} 節`, item.verse));
     });
     startVerseSelect.value = "1";
     endVerseSelect.value = "20";
 
-    // 渲染經文卡片
+    // 填充 BHS 校勘篩選下拉選單 (13 節)
+    const versesWithNotes = [...new Set(apparatusNotes.map(n => n.verse))];
+    versesWithNotes.forEach(v => {
+        const count = apparatusNotes.filter(n => n.verse === v).length;
+        apparatusVerseFilter.add(new Option(`第 ${v} 節（${count} 筆校勘）`, String(v)));
+    });
+
+    renderVerses();
+    renderApparatusNotes();
+    renderSiglaTable();
+}
+
+function renderVerses() {
     versesContainer.innerHTML = psalm147Data.map(item => {
         const wordsHtml = item.words.map((w, idx) => {
             let colorClass = 'text-wordOther';
@@ -700,9 +793,9 @@ function renderAll() {
             >${w.text}${kqBadge}</span>`;
         }).join(' ');
 
-        const noteBtn = item.noteId
-            ? `<button onclick="scrollToNote('${item.noteId}')" class="px-2 py-0.5 text-[11px] font-bold rounded-md bg-amber-100 hover:bg-amber-200 text-amber-900 transition">
-                📜 ${item.verse === 19 ? 'Ketiv/Qere 備註' : 'BHS 校勘註'}
+        const noteBtn = item.badgeLabel
+            ? `<button onclick="jumpToVerseApparatus(${item.verse})" class="px-2 py-0.5 text-[11px] font-bold rounded-md bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300/80 transition" title="查看第 ${item.verse} 節 BHS 文本批判備註">
+                📜 ${item.badgeLabel}${item.verse === 19 ? ' (K/Q)' : ''}
                </button>`
             : '';
 
@@ -726,22 +819,110 @@ function renderAll() {
             </p>
         </article>`;
     }).join('');
-
-    // 渲染 BHS 文本批判與 Ketiv/Qere 備註
-    criticalNotesContainer.innerHTML = criticalNotesData.map(note => `
-        <div id="${note.id}" class="p-3 rounded-xl border border-stone-200 bg-stone-50/70 transition">
-            <div class="flex items-center justify-between gap-2 mb-1">
-                <span class="px-2 py-0.5 text-[11px] font-bold rounded ${note.verse === 19 ? 'bg-amber-700 text-white' : 'bg-stone-700 text-stone-100'}">${note.tag}</span>
-                <span class="text-[11px] font-bold text-stone-500">第 ${note.verse} 節</span>
-            </div>
-            <div class="hebrew-text text-base font-bold text-stone-900 text-right my-1">${note.lemma}</div>
-            <h3 class="font-bold text-stone-800 mb-1">${note.title}</h3>
-            <p class="text-stone-600 leading-relaxed">${note.content}</p>
-        </div>
-    `).join('');
 }
 
-// 切換中文譯文顯示
+window.renderApparatusNotes = function() {
+    const filterVal = apparatusVerseFilter.value;
+    const filtered = filterVal === 'all'
+        ? apparatusNotes
+        : apparatusNotes.filter(n => String(n.verse) === filterVal);
+
+    criticalNotesContainer.innerHTML = filtered.map(note => {
+        const isKQ = note.type.includes('Ketiv');
+        const siglaTags = note.sigla.length > 0
+            ? `<div class="flex flex-wrap items-center gap-1 mt-2 pt-1.5 border-t border-stone-200/80">
+                <span class="text-[10px] text-stone-400">點擊速查符號：</span>
+                ${note.sigla.map(s => `<button onclick="lookupSiglum('${s}')" class="px-1.5 py-0.5 text-[11px] font-bold rounded bg-white hover:bg-amber-100 text-amber-900 border border-stone-300 transition">${s}</button>`).join('')}
+               </div>`
+            : '';
+
+        return `
+        <div id="note-card-${note.id}" class="p-3 rounded-xl border border-stone-200 bg-stone-50/80 transition">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-1.5">
+                    <span class="px-2 py-0.5 text-[11px] font-bold rounded bg-stone-800 text-amber-200">${note.marker}</span>
+                    <span class="px-2 py-0.5 text-[11px] font-bold rounded ${isKQ ? 'bg-amber-700 text-white' : 'bg-stone-200 text-stone-700'}">${note.type}</span>
+                </div>
+                <span class="text-[11px] font-bold text-stone-500">第 ${note.verse} 節</span>
+            </div>
+            <div class="font-serif text-sm font-bold text-stone-900 bg-white px-2.5 py-1.5 rounded-lg border border-stone-200 mb-1.5 break-words">
+                ${note.bhsCode}
+            </div>
+            <p class="font-bold text-stone-800 mb-1">${note.summary}</p>
+            <p class="text-stone-600 leading-relaxed">${note.explanation}</p>
+            ${siglaTags}
+        </div>`;
+    }).join('');
+};
+
+window.renderSiglaTable = function() {
+    const query = (document.getElementById('siglaSearchInput').value || '').trim().toLowerCase();
+    const filtered = bhsSiglaData.filter(item =>
+        item.symbol.toLowerCase().includes(query) ||
+        item.latin.toLowerCase().includes(query) ||
+        item.meaning.toLowerCase().includes(query)
+    );
+
+    if (filtered.length === 0) {
+        siglaListContainer.innerHTML = `<p class="text-center text-stone-400 py-4">找不到符合「${query}」的縮寫或符號。</p>`;
+        return;
+    }
+
+    siglaListContainer.innerHTML = filtered.map(item => `
+        <div class="p-2.5 rounded-xl border border-stone-200 bg-stone-50/80 hover:border-amber-400 transition">
+            <div class="flex items-baseline justify-between gap-2 mb-0.5">
+                <span class="px-2 py-0.5 rounded bg-amber-800 text-amber-50 font-bold text-xs">${item.symbol}</span>
+                <span class="italic text-[11px] text-stone-500 text-right">${item.latin}</span>
+            </div>
+            <p class="text-stone-800 mt-1 leading-relaxed">${item.meaning}</p>
+        </div>
+    `).join('');
+};
+
+window.switchRightTab = function(tabName) {
+    const tabApp = document.getElementById('tabBtnApparatus');
+    const tabSig = document.getElementById('tabBtnSigla');
+    const panelApp = document.getElementById('panelApparatus');
+    const panelSig = document.getElementById('panelSigla');
+
+    if (tabName === 'apparatus') {
+        tabApp.className = 'flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold bg-amber-800 text-white transition';
+        tabSig.className = 'flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold bg-stone-100 text-stone-700 hover:bg-stone-200 transition';
+        panelApp.classList.remove('hidden');
+        panelApp.classList.add('flex');
+        panelSig.classList.add('hidden');
+        panelSig.classList.remove('flex');
+    } else {
+        tabSig.className = 'flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold bg-amber-800 text-white transition';
+        tabApp.className = 'flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold bg-stone-100 text-stone-700 hover:bg-stone-200 transition';
+        panelSig.classList.remove('hidden');
+        panelSig.classList.add('flex');
+        panelApp.classList.add('hidden');
+        panelApp.classList.remove('flex');
+    }
+};
+
+window.lookupSiglum = function(symbol) {
+    switchRightTab('sigla');
+    const input = document.getElementById('siglaSearchInput');
+    input.value = symbol;
+    renderSiglaTable();
+};
+
+window.jumpToVerseApparatus = function(verseNum) {
+    switchRightTab('apparatus');
+    apparatusVerseFilter.value = 'all';
+    renderApparatusNotes();
+    const firstNote = apparatusNotes.find(n => n.verse === verseNum);
+    if (!firstNote) return;
+    const el = document.getElementById(`note-card-${firstNote.id}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    el.classList.remove('note-highlight');
+    void el.offsetWidth;
+    el.classList.add('note-highlight');
+};
+
 window.toggleTranslations = function() {
     const show = document.getElementById('toggleTransCheckbox').checked;
     document.querySelectorAll('.zh-translation').forEach(el => {
@@ -749,18 +930,8 @@ window.toggleTranslations = function() {
     });
 };
 
-// 跳轉並高亮 BHS 文本批判備註
-window.scrollToNote = function(noteId) {
-    const el = document.getElementById(noteId);
-    if (!el) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    el.classList.remove('note-highlight');
-    void el.offsetWidth;
-    el.classList.add('note-highlight');
-};
-
 // ============================================================================
-// 4. 滑鼠懸停浮動字義提示 (Tooltip) 與點擊單字鎖定解析
+// 5. 滑鼠懸停浮動字義提示 (Tooltip) 與點擊單字鎖定解析
 // ============================================================================
 window.showWordTooltip = function(event, verseNum, wordIdx) {
     const verseObj = psalm147Data.find(v => v.verse === verseNum);
@@ -837,10 +1008,10 @@ window.inspectWord = function(verseNum, wordIdx, el) {
 
     const kqSection = w.isKQ ? `
         <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 space-y-1">
-            <div class="font-bold">★ Ketiv / Qere 異文紀錄：</div>
+            <div class="font-bold">★ Ketiv / Qere 異文紀錄（19a）：</div>
             <div>• <b>Ketiv（經文所寫）</b>：<span class="hebrew-text text-base font-bold">דְּבָרָו</span></div>
             <div>• <b>Qere（傳統所讀）</b>：<span class="hebrew-text text-base font-bold">דְּבָרָיו</span></div>
-            <button onclick="scrollToNote('note-v19-kq')" class="mt-1 underline text-amber-800 font-bold">查看下方詳細校勘解釋 ↓</button>
+            <button onclick="jumpToVerseApparatus(19)" class="mt-1 underline text-amber-800 font-bold">查看 BHS 19a 校勘條目 ↓</button>
         </div>` : '';
 
     wordInspectorBody.innerHTML = `
@@ -858,7 +1029,7 @@ window.inspectWord = function(verseNum, wordIdx, el) {
 };
 
 // ============================================================================
-// 5. 希伯來文經文語音誦讀引擎 (Web Speech API)
+// 6. 希伯來文經文語音誦讀引擎 (Web Speech API)
 // ============================================================================
 let currentSpeechRate = 1.0;
 let speechQueue = [];
@@ -877,11 +1048,11 @@ window.setSpeechRate = function(rate) {
     ttsStatusText.textContent = `語速已設定為 ${rate.toFixed(1)}x`;
 };
 
-// 清理馬所拉重音符號 (U+0591–U+05AF)，保留子音與母音 (Niqqud) 以確保語音引擎正確發音
-function sanitizeHebrewForTTS(verseObj) {
+// 清理馬所拉重音符號與節末標記，保留子音與母音 (Niqqud) 以提升 TTS 朗讀準確度
+function sanitizeHebrewForSpeech(verseObj) {
     const raw = verseObj.words.map(w => w.isKQ ? 'דְּבָרָיו' : w.text).join(' ');
     return raw
-        .replace(/[\u0591-\u05AF\u05BD\u05C0\u05C3\u05C6]/g, '')
+        .replace(/[\u0591-\u05AF\u05BD\u05C0\u05C3\u05C6\u034F]/g, '')
         .replace(/\u05BE/g, ' ')
         .trim();
 }
@@ -936,7 +1107,7 @@ function speakNextInQueue() {
 
     ttsStatusText.textContent = `正在誦讀第 ${verseObj.verse} 節 (${currentSpeechRate.toFixed(1)}x)...`;
 
-    const utterance = new SpeechSynthesisUtterance(sanitizeHebrewForTTS(verseObj));
+    const utterance = new SpeechSynthesisUtterance(sanitizeHebrewForSpeech(verseObj));
     const heVoice = getHebrewVoice();
     if (heVoice) utterance.voice = heVoice;
     utterance.lang = 'he-IL';
@@ -1004,7 +1175,7 @@ if ('speechSynthesis' in window) {
     window.speechSynthesis.onvoiceschanged = () => getHebrewVoice();
 }
 
-window.addEventListener('DOMContentLoaded', renderAll);
+window.addEventListener('DOMContentLoaded', initPage);
 </script>
 </body>
 </html>
